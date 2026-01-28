@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pet Salon POS - Unified System</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* Global Box Sizing Fix */
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        :root { --bg-color: #F8FAFC; --card-bg: #FFFFFF; --text-main: #0F172A; --text-sub: #64748B; --border: #E2E8F0; --theme-indigo: #6366f1; --theme-sky: #0ea5e9; --theme-amber: #f59e0b; --theme-violet: #8b5cf6; --theme-emerald: #10b981; --theme-pink: #ec4899; --theme-slate: #64748b; --theme-red: #ef4444; --theme-orange: #f97316; --primary: var(--theme-indigo); --primary-hover: #4338ca; --success: var(--theme-emerald); --danger: var(--theme-red); --warning: var(--theme-amber); }
+        body { font-family: 'Prompt', sans-serif; background-color: var(--bg-color); margin: 0; display: flex; height: 100vh; color: var(--text-main); overflow: hidden; }
+        
+        /* Loading Screen */
+        #firebase-loader { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.98); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; transition: opacity 0.5s; }
+        .loader-spin { width: 50px; height: 50px; border: 5px solid #eee; border-top: 5px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Sidebar & Nav */
+        .sidebar { width: 80px; background-color: var(--card-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding-top: 20px; transition: width 0.3s; z-index: 100; flex-shrink: 0; } .sidebar:hover { width: 220px; } .logo { font-size: 1.5rem; color: var(--primary); margin-bottom: 40px; } .nav-item { display: flex; align-items: center; width: 100%; padding: 15px 0 15px 28px; cursor: pointer; color: var(--text-sub); transition: 0.2s; text-decoration: none; white-space: nowrap; } .sidebar:hover .nav-item { padding-left: 20px; } .nav-item i { font-size: 1.2rem; width: 40px; text-align: center; } .nav-item span { opacity: 0; transition: 0.2s; margin-left: 10px; font-weight: 500;} .sidebar:hover .nav-item span { opacity: 1; } .nav-item:hover, .nav-item.active { color: var(--primary); background-color: #EEF2FF; border-right: 3px solid var(--primary); } .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: white; border-top: 1px solid var(--border); justify-content: space-around; padding: 8px 0; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); padding-bottom: env(safe-area-inset-bottom); } .bottom-nav-item { display: flex; flex-direction: column; align-items: center; font-size: 0.7rem; color: var(--text-sub); background: none; border: none; width: 100%; cursor: pointer; } .bottom-nav-item i { font-size: 1.2rem; margin-bottom: 4px; } .bottom-nav-item.active { color: var(--primary); font-weight: 600; } 
+        
+        /* Main Layout */
+        .main { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; width: 100%; } .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; } .header h1 { margin: 0; font-size: 1.8rem; font-weight: 600; } .grid-pos { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; height: 100%; } .grid-checkout { display: grid; grid-template-columns: 2fr 1.2fr; gap: 20px; height: 100%; } .card { background: var(--card-bg); border-radius: 16px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); border: 1px solid var(--border); } .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px; } label { display: block; margin-bottom: 8px; font-size: 0.9rem; font-weight: 600; color: var(--text-main); } input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Prompt'; font-size: 1rem; box-sizing: border-box; background: #fff; } 
+        
+        /* Options & Buttons */
+        .option-group { margin-bottom: 25px; } .option-group[data-group="type"] { --grp-color: var(--theme-indigo); } .option-group[data-group="size"] { --grp-color: var(--theme-sky); } .option-group[data-group="fur"] { --grp-color: var(--theme-amber); } .option-group[data-group="service"] { --grp-color: var(--theme-violet); } .option-group[data-group="addon"] { --grp-color: var(--theme-emerald); } .option-group[data-group="extra"] { --grp-color: var(--theme-pink); } .option-group[data-group="money"] { --grp-color: var(--theme-slate); } .option-grid { display: flex; flex-wrap: wrap; gap: 10px; } .btn-option { padding: 14px 10px; background: white; border: 2px solid #F3F4F6; border-radius: 12px; cursor: pointer; font-family: 'Prompt'; font-size: 0.95rem; color: #4B5563; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); flex: 1; min-width: 80px; text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; overflow: hidden; } .btn-option:hover { border-color: var(--grp-color); color: var(--grp-color); background: #FAFAFA; transform: translateY(-2px); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); } .btn-option.active { background-color: var(--grp-color); border-color: var(--grp-color); color: white; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2); font-weight: 600; transform: translateY(-1px); } .btn-option small { display: block; font-size: 0.75rem; opacity: 0.8; margin-top: 4px; font-weight: 400; } .size-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; } .preview-bar { background: #F0F9FF; border: 1px solid #BAE6FD; color: #0369A1; padding: 15px; border-radius: 12px; margin-top: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; } .btn-checkin { background-color: var(--theme-indigo); color: white; border: none; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 1rem; cursor: pointer; font-family: 'Prompt'; transition: 0.2s; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 10px rgba(99, 102, 241, 0.4); white-space: nowrap; } .btn-checkin:hover { background-color: #4f46e5; transform: translateY(-2px); } .btn-checkin.mode-edit { background-color: var(--theme-orange); color: white; } .btn-checkin.mode-edit:hover { background-color: #ea580c; } .btn-cancel-edit { background: none; border: 1px solid #ddd; color: #666; padding: 12px 15px; border-radius: 10px; cursor: pointer; font-family: 'Prompt'; display: none; } .btn-cancel-edit:hover { background: #f3f4f6; } 
+        
+        /* Queue & Cards */
+        .queue-container { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; flex: 1; padding-right: 5px; min-height: 200px; } 
+        
+        .queue-card { background: white; border-radius: 12px; padding: 15px; border: 1px solid var(--border); position: relative; transition: 0.2s; cursor: pointer; box-shadow: 0 2px 4px rgba(0,0,0,0.02); } 
+        .queue-card.selected { border: 2px solid var(--primary); background-color: #EEF2FF; } 
+        .queue-card.editing { border: 2px solid var(--theme-orange); background-color: #FFF7ED; } 
+        .queue-card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05); } 
+        
+        /* ------------- ปรับแต่งสถานะนัดหมาย (Pending) ------------- */
+        .queue-card.status-pending { 
+            background-color: #F8FAFC; /* สีเทาอ่อน */
+            border: 1px dashed #94A3B8; 
+            color: #64748B; 
+            order: 2; /* ดันไปอยู่ล่าง */
+        }
+        .queue-card.status-pending:hover { 
+            border-color: var(--primary); 
+            background-color: #F1F5F9;
+        }
+        .queue-card.status-pending .q-name { color: #475569; }
+        .queue-card.status-pending .q-price { display: none; } /* ซ่อนราคา */
+        .queue-card.status-pending .checkbox-overlay { display: none; } /* ซ่อนติ๊กถูก */
+        .queue-card.status-pending .btn-del-queue-item, 
+        .queue-card.status-pending .btn-edit-queue { display: none; }
+        
+        /* Badge สำหรับนัดหมาย */
+        .badge-scheduled {
+            position: absolute; top: 12px; right: 12px;
+            background: #E2E8F0; color: #64748B;
+            font-size: 0.75rem; padding: 4px 8px; border-radius: 6px;
+            font-weight: 600; display: flex; align-items: center; gap: 5px;
+        }
+        .queue-card.status-pending:hover .badge-scheduled {
+            background: var(--primary); color: white;
+            content: "กดเพื่อเริ่มงาน";
+        }
+
+        /* ------------- ปรับแต่งสถานะกำลังทำ (Doing) ------------- */
+        .queue-card.status-doing {
+            background-color: white;
+            border: 2px solid var(--theme-indigo); /* ขอบสีม่วงให้รู้ว่าทำอยู่ */
+            order: 1; /* อยู่บนสุด */
+        }
+        .queue-card.status-doing .q-price { font-weight: 700; color: var(--theme-indigo); }
+
+        .q-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; padding-right: 35px; } 
+        .q-name { font-size: 1.1rem; font-weight: 600; color: var(--text-main); } 
+        .q-time { font-size: 0.8rem; color: var(--text-sub); white-space: nowrap; } 
+        .q-details { font-size: 0.85rem; color: #4B5563; line-height: 1.5; margin-bottom: 5px; } 
+        .q-sub-details { font-size: 0.8rem; color: #6B7280; display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed #eee; } 
+        .q-sub-details i { width: 15px; text-align: center; color: var(--theme-violet); } 
+        .q-price { font-size: 1rem; font-weight: 700; color: var(--primary); margin-top: 8px; display: block; text-align: right; } 
+        
+        .checkbox-overlay { position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; border: 2px solid #ccc; border-radius: 6px; background: white; display: flex; align-items: center; justify-content: center; } 
+        .queue-card.selected .checkbox-overlay { background: var(--primary); border-color: var(--primary); color: white; } 
+        .queue-card.selected .checkbox-overlay::after { content: '✓'; font-weight: bold; font-size: 0.8rem; } 
+        
+        .btn-edit-queue { position: absolute; bottom: 12px; left: 12px; background: #fff; border: 1px solid #ddd; color: #666; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; cursor: pointer; z-index: 5; } .btn-edit-queue:hover { background: var(--theme-orange); color: white; border-color: var(--theme-orange); } 
+        
+        .btn-del-queue-item { position: absolute; bottom: 12px; left: 48px; background: #fff; border: 1px solid #fee2e2; color: var(--danger); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; cursor: pointer; z-index: 5; } .btn-del-queue-item:hover { background: var(--danger); color: white; border-color: var(--danger); }
+
+        .queue-actions { margin-top: auto; padding-top: 15px; border-top: 1px solid var(--border); background: white; } .btn-go-checkout { width: 100%; background-color: var(--theme-violet); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: 600; font-size: 1rem; cursor: pointer; font-family: 'Prompt'; display: flex; justify-content: space-between; align-items: center; opacity: 0.5; pointer-events: none; transition: 0.2s; } .btn-go-checkout.active { opacity: 1; pointer-events: auto; box-shadow: 0 4px 10px rgba(139, 92, 246, 0.4); } .btn-go-checkout:hover { background-color: #7c3aed; } 
+        
+        /* Receipt & Pay */
+        .receipt-card { position: sticky; top: 20px; height: fit-content; display: flex; flex-direction: column; gap: 15px; } .cart-list { max-height: 300px; overflow-y: auto; margin-bottom: 15px; border: 1px solid var(--border); border-radius: 12px; background: #fff; } .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #f3f4f6; font-size: 0.9rem; } .cart-item:last-child { border-bottom: none; } .cart-item-info { display: flex; flex-direction: column; gap: 2px; } .cart-item-price { font-weight: 600; color: var(--primary); } .receipt-box { background-color: #FAFAFA; border: 2px dashed var(--border); border-radius: 16px; padding: 20px; } .receipt-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.95rem; color: var(--text-main); } .receipt-row.total { margin-top: 15px; padding-top: 15px; border-top: 2px solid var(--border); font-weight: 700; font-size: 1.5rem; color: var(--primary); } .btn-group-pay { display: flex; gap: 12px; margin-top: 15px; } .btn-save { background-color: var(--primary); color: white; border: none; flex: 2; padding: 16px; border-radius: 12px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: 0.2s; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4); font-family: 'Prompt'; display: flex; align-items: center; justify-content: center; gap: 10px; } .btn-save:hover { background-color: var(--primary-hover); transform: translateY(-2px); } .btn-print { flex: 1; background: white; border: 2px solid var(--border); border-radius: 12px; cursor: pointer; font-family: 'Prompt'; font-weight: 600; color: var(--text-main); font-size: 1.2rem; } .btn-print:hover { background: #f3f4f6; border-color: var(--text-sub); } 
+        
+        /* Dashboard */
+        .dashboard-filters { display: flex; gap: 15px; margin-bottom: 20px; background: white; padding: 15px; border-radius: 12px; align-items: center; flex-wrap: wrap; } .filter-group { display: flex; align-items: center; gap: 10px; } .filter-group input, .filter-group select { width: 160px; padding: 8px 10px; border-radius: 6px; } .scorecards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 25px; } .sc-item { background: white; padding: 20px; border-radius: 16px; position: relative; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid var(--border); display: flex; flex-direction: column; } .sc-label { font-size: 0.85rem; color: var(--text-sub); } .sc-value { font-size: 1.8rem; font-weight: 600; margin-top: 5px; } .sc-item::after { content:''; position:absolute; right:-10px; bottom:-10px; width:80px; height:80px; border-radius:50%; opacity:0.1; } .sc-item.blue::after { background: var(--primary); } .sc-item.green::after { background: var(--success); } .sc-item.red::after { background: var(--danger); } .sc-item.orange::after { background: var(--warning); } .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; } .chart-container { height: 300px; position: relative; } .report-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; } .report-table th, .report-table td { padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border); } .report-table th { background-color: #f9fafb; font-weight: 600; color: var(--text-sub); } .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 500; } .badge-cash { background-color: #D1FAE5; color: #065F46; } .badge-transfer { background-color: #DBEAFE; color: #1E40AF; } 
+        
+        /* Settings & Popup */
+        .settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; } .setting-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; } .item-list { list-style: none; padding: 0; margin: 0; max-height: 300px; overflow-y: auto; } .item-row { display: flex; justify-content: space-between; align-items: center; padding: 10px; border-bottom: 1px solid #f3f4f6; transition: 0.2s; } .item-row:hover { background-color: #f9fafb; } 
+        
+        .btn-move { background: #f3f4f6; border: 1px solid #ddd; color: #666; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.2s; }
+        .btn-move:hover { background: #e5e7eb; color: var(--primary); border-color: var(--primary); }
+        .btn-move:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        .btn-del { background: #fee2e2; color: var(--danger); border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; } .btn-del:hover { background: var(--danger); color: white; } .add-box { display: flex; gap: 10px; margin-top: 15px; padding-top: 15px; border-top: 1px solid var(--border); } .btn-add { background: var(--primary); color: white; border: none; padding: 0 20px; border-radius: 8px; cursor: pointer; font-family: 'Prompt'; } .btn-ai { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: white; border: none; padding: 8px 12px; border-radius: 8px; cursor: pointer; font-family: 'Prompt'; font-size: 0.85rem; display: flex; align-items: center; gap: 5px; transition: 0.2s; margin-top: 10px; width: 100%; justify-content: center; } .btn-ai:hover { opacity: 0.9; transform: translateY(-1px); } .ai-result-box { background: #F0FDF4; border: 1px solid #BBF7D0; color: #166534; padding: 10px; border-radius: 8px; margin-top: 10px; font-size: 0.85rem; white-space: pre-line; display: none; } .ai-loading { display: none; font-size: 0.85rem; color: var(--text-sub); text-align: center; margin-top: 5px; } .popup-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; } .popup-overlay.show { display: flex; opacity: 1; } .popup-content { background: white; padding: 20px; border-radius: 16px; width: 450px; max-width: 95%; max-height: 90vh; text-align: center; transform: scale(0.8); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); box-shadow: 0 20px 50px rgba(0,0,0,0.2); position: relative; display: flex; flex-direction: column; } .popup-overlay.show .popup-content { transform: scale(1); } .success-icon { font-size: 5rem; color: var(--success); margin-bottom: 20px; animation: popIcon 0.5s ease; } @keyframes popIcon { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } } .popup-content h2 { margin: 0 0 10px; color: var(--text-main); font-size: 1.5rem; } .popup-content p { margin: 0; color: var(--text-sub); font-size: 1rem; }
+        
+        .setting-input { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 8px; font-family: 'Prompt'; font-size: 0.95rem; }
+        .btn-save-settings { width: 100%; padding: 12px; background: var(--success); color: white; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 10px; }
+        .btn-save-settings:hover { background: #059669; }
+
+        /* Settings: Day Checkbox */
+        .week-selector { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 15px; }
+        .day-checkbox { display: flex; align-items: center; gap: 5px; cursor: pointer; background: #f3f4f6; padding: 8px 12px; border-radius: 8px; border: 1px solid transparent; transition: 0.2s; font-size: 0.9rem; }
+        .day-checkbox:hover { background: #e5e7eb; }
+        .day-checkbox:has(input:checked) { background: var(--theme-red); color: white; border-color: var(--theme-red); font-weight: 600; }
+        .day-checkbox input { display: none; }
+
+        /* Schedule Board */
+        .schedule-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; padding-bottom: 50px; } 
+        .schedule-card { background: white; border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; border-left: 5px solid var(--theme-slate); transition: 0.2s; position: relative; } 
+        .schedule-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); } 
+        .schedule-card.status-doing { border-left-color: var(--theme-amber); background: #FFFBEB; } 
+        .schedule-card.status-done { border-left-color: var(--success); opacity: 0.8; background: #F0FDF4; } 
+        
+        .btn-delete-schedule { position: absolute; top: 10px; right: 10px; background: rgba(255, 230, 230, 0.5); border: 1px solid #fee2e2; color: var(--danger); cursor: pointer; font-size: 1.1rem; transition: 0.2s; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 50; } 
+        .btn-delete-schedule:hover { color: white; background-color: var(--danger); border-color: var(--danger); transform: scale(1.1); } 
+
+        .btn-edit-schedule { position: absolute; top: 10px; right: 48px; background: rgba(238, 242, 255, 0.7); border: 1px solid #c7d2fe; color: var(--primary); cursor: pointer; font-size: 1rem; transition: 0.2s; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 50; }
+        .btn-edit-schedule:hover { background-color: var(--primary); color: white; }
+
+        .scd-header { display: flex; justify-content: space-between; align-items: center; padding-right: 70px; /* Space for buttons */ } 
+        .scd-time { font-size: 1.2rem; font-weight: 700; color: var(--primary); } 
+        .scd-date { font-size: 0.8rem; color: var(--text-sub); } 
+        .scd-pet { font-size: 1.1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; } 
+        .scd-breed { font-size: 0.9rem; color: var(--text-sub); font-weight: 400; } 
+        
+        /* Service Tags Colors */
+        .scd-service { display: inline-block; padding: 5px 10px; border-radius: 8px; font-size: 0.9rem; align-self: flex-start; margin-bottom: 5px; }
+        .service-blue { background: #DBEAFE; color: #1E40AF; }
+        .service-orange { background: #FFEDD5; color: #9A3412; }
+        .service-pink { background: #FCE7F3; color: #9D174D; }
+        .service-purple { background: #F3E8FF; color: #6B21A8; }
+        .service-gray { background: #F3F4F6; color: #4B5563; }
+
+        .scd-note { font-size: 0.85rem; color: #666; font-style: italic; border-top: 1px dashed #ddd; padding-top: 8px; margin-top: 5px; } 
+        
+        .btn-job-action { margin-top: auto; padding: 10px; border: none; border-radius: 8px; font-family: 'Prompt'; font-weight: 600; cursor: pointer; font-size: 0.95rem; transition: 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; } 
+        .btn-job-action.start { background: var(--primary); color: white; } 
+        .btn-job-action.finish { background: var(--success); color: white; } 
+        .btn-job-action.done { background: #E5E7EB; color: #9CA3AF; cursor: pointer; }
+        .btn-job-action:hover { opacity: 0.9; }
+
+        /* Secondary Action Button (Undo/Revert) */
+        .btn-action-sec { background: transparent; border: 1px solid #ddd; color: #666; font-size: 0.8rem; padding: 6px; border-radius: 6px; margin-top: 5px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-action-sec:hover { background: #f9fafb; color: #333; }
+
+        .modal-type-select { display: flex; gap: 10px; margin-bottom: 15px; flex-shrink: 0; } .btn-type-sel { flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: white; cursor: pointer; font-family: 'Prompt'; transition: 0.2s; } .btn-type-sel.active { background: var(--primary); color: white; border-color: var(--primary); } .close-modal { position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 1.5rem; color: #999; cursor: pointer; z-index: 10; } 
+        
+        /* Modal Body for Scroll */
+        .modal-body-scroll { overflow-y: auto; flex: 1; min-height: 0; padding: 5px; margin-bottom: 10px; text-align: left; border-top: 1px solid #f0f0f0; border-bottom: 1px solid #f0f0f0; }
+
+        /* Connection Status */
+        .connection-status { display: flex; align-items: center; gap: 6px; background: white; border: 1px solid var(--border); padding: 6px 12px; border-radius: 20px; font-size: 0.8rem; color: var(--text-sub); box-shadow: 0 1px 2px rgba(0,0,0,0.05); flex-shrink: 0; }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background-color: var(--theme-amber); transition: all 0.3s ease; }
+        .status-dot.online { background-color: var(--success); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2); }
+        .status-dot.offline { background-color: var(--danger); }
+        
+        /* Date Navigation Buttons */
+        .date-nav-btn { background: white; border: 1px solid #ccc; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text-main); }
+        .date-nav-btn:hover { background: #f0f0f0; }
+
+        /* View Toggle (Monthly/Daily) */
+        .view-toggle { display: flex; background: #e5e7eb; border-radius: 8px; padding: 4px; margin-right: 10px; }
+        .view-toggle button { flex: 1; border: none; background: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-family: 'Prompt'; transition: 0.2s; white-space: nowrap; }
+        .view-toggle button.active { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.1); font-weight: 600; }
+
+        /* Monthly Calendar */
+        .calendar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 15px; margin-top: 20px; }
+        .calendar-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 15px; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; height: 130px; position: relative; }
+        .calendar-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .calendar-card.today { border: 2px solid var(--primary); background-color: #EEF2FF; }
+        
+        /* Past Date Style */
+        .calendar-card.past { background-color: #f9fafb; border-color: #e5e7eb; opacity: 0.7; }
+        .calendar-card.past .cc-date, .calendar-card.past .cc-day, .calendar-card.past .cc-full-date { color: #9ca3af; }
+        .calendar-card.past:hover { transform: none; box-shadow: none; border-color: #d1d5db; opacity: 1; }
+
+        /* Holiday Style (Dark Gray) */
+        .calendar-card.holiday { background-color: #4b5563; border-color: #374151; color: #f3f4f6; }
+        .calendar-card.holiday .cc-date, .calendar-card.holiday .cc-day, .calendar-card.holiday .cc-full-date { color: #d1d5db; }
+        .calendar-card.holiday:hover { transform: none; box-shadow: none; border-color: #374151; opacity: 1; cursor: pointer; }
+        .calendar-card.holiday .cc-badge { background-color: #6b7280; color: #e5e7eb; }
+
+        .cc-date { font-size: 2rem; font-weight: 700; line-height: 1; color: var(--text-main); }
+        .cc-day { font-size: 0.8rem; color: var(--text-sub); margin-bottom: 5px; font-weight: 500; }
+        .cc-full-date { font-size: 0.7rem; color: #999; margin-bottom: 8px; }
+        .cc-badge { background: var(--theme-amber); color: white; padding: 3px 12px; border-radius: 12px; font-size: 0.85rem; font-weight: 600; margin-top: 5px; }
+        .cc-badge.zero { background: #E5E7EB; color: #9CA3AF; }
+
+        /* Mobile & Print */
+        @media (max-width: 768px) { 
+            .sidebar { display: none !important; } 
+            .bottom-nav { display: flex !important; } 
+            .main { padding-bottom: 140px; } /* Increased Padding */
+            .header h1 { font-size: 1.4rem; } 
+            .grid-pos, .grid-checkout, .charts-grid, .scorecards, .form-row, .settings-grid, .rpt-summary, .queue-grid, .schedule-grid { grid-template-columns: 1fr; } 
+            .form-row { grid-template-columns: 1fr; gap: 10px; } 
+            #page-home.grid-pos { display: flex; flex-direction: column; gap: 20px; } 
+            #page-home .card { height: auto !important; }
+            #page-home .card:first-child { padding-bottom: 120px; } /* Increased padding for mobile button */
+            #page-checkout.grid-checkout { display: flex; flex-direction: column; } 
+            .option-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } 
+            .size-grid { grid-template-columns: repeat(3, 1fr); } 
+            .btn-print { display: block; } 
+            .popup-content { width: 90%; padding: 15px; max-height: 85vh; } 
+            .dashboard-filters { flex-direction: column; align-items: stretch; } 
+            .filter-group { width: 100%; justify-content: space-between; margin-left: 0 !important; } 
+            .filter-group input, .filter-group select { flex: 1; } 
+            
+            /* Mobile Calendar Adjustments */
+            .calendar-grid { grid-template-columns: repeat(auto-fill, minmax(100%, 1fr)); gap: 10px; }
+            .calendar-card { flex-direction: row; justify-content: space-between; height: auto; padding: 15px 20px; text-align: left; }
+            .cc-date-group { display: flex; align-items: center; gap: 15px; }
+            .cc-info-group { text-align: right; }
+            .cc-date { font-size: 1.8rem; margin-right: 0; }
+            .cc-badge { margin-top: 0; }
+            
+            /* Add extra padding to preview bar on mobile */
+            .preview-bar { margin-bottom: 70px; }
+        } 
+        
+        #print-area-receipt, #print-area-report { display: none; } 
+        @media print { 
+            @page { margin: 0; size: auto; } 
+            body { margin: 0; padding: 0; } 
+            body * { visibility: hidden; } 
+            .sidebar, .bottom-nav { display: none; } 
+            
+            body.printing-receipt #print-area-receipt, 
+            body.printing-receipt #print-area-receipt * { visibility: visible; } 
+            
+            body.printing-receipt #print-area-receipt { 
+                display: block; position: absolute; left: 0; top: 0; width: 100%; padding: 15px 10px; box-sizing: border-box; color: black; font-size: 12px; line-height: 1.4; 
+            } 
+            
+            body.printing-full-report #print-area-report, 
+            body.printing-full-report #print-area-report * { visibility: visible; } 
+            
+            body.printing-full-report #print-area-report { 
+                display: block; position: absolute; left: 0; top: 0; width: 100%; background: white; padding: 20px; box-sizing: border-box; 
+            } 
+            
+            .print-header { text-align: center; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px dashed #000; } 
+            .print-row { display: flex; justify-content: space-between; margin-bottom: 4px; } 
+            .print-total { border-top: 1px dashed #000; padding-top: 10px; margin-top: 10px; font-weight: bold; font-size: 1.1rem; } 
+            .print-footer { text-align: center; margin-top: 20px; font-size: 0.8rem; font-style: italic; } 
+            #p-items-list table { width: 100%; border-collapse: collapse; font-size: 0.9rem; } 
+            #p-items-list td { vertical-align: top; padding-bottom: 5px; } 
+            #p-items-list td:first-child { text-align: left; padding-right: 5px; } 
+            #p-items-list td:last-child { text-align: right; white-space: nowrap; } 
+            .rpt-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px; } 
+            .rpt-title h1 { margin: 0; font-size: 24px; } .rpt-meta { text-align: right; font-size: 12px; color: #666; } 
+            .rpt-summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 25px; } 
+            .rpt-box { border: 1px solid #ddd; padding: 15px; border-radius: 8px; } 
+            .rpt-table { width: 100%; border-collapse: collapse; font-size: 12px; } 
+            .rpt-table th, .rpt-table td { border: 1px solid #ccc; padding: 8px; text-align: left; } 
+            .rpt-table th { background-color: #eee; } 
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen for Firebase -->
+    <div id="firebase-loader">
+        <div class="loader-spin"></div>
+        <p style="margin-top:20px; color:#666;">กำลังเชื่อมต่อฐานข้อมูล...</p>
+    </div>
+
+    <!-- Popup Success -->
+    <div id="success-popup" class="popup-overlay">
+        <div class="popup-content">
+            <div class="success-icon"><i class="fas fa-check-circle"></i></div>
+            <h2>ชำระเงินเรียบร้อย!</h2>
+            <p>ขอบคุณที่ใช้บริการ</p>
+        </div>
+    </div>
+
+    <!-- Popup Schedule (FIXED FOR MOBILE) -->
+    <div id="modal-schedule" class="popup-overlay">
+        <div class="popup-content" style="width: 500px; text-align: left;">
+            <button class="close-modal" onclick="closeScheduleModal()">&times;</button>
+            <h2 id="modal-schedule-title" style="margin-bottom: 15px; color: var(--primary); flex-shrink: 0;">📝 ลงคิวใหม่</h2>
+            
+            <div class="modal-type-select">
+                <button type="button" class="btn-type-sel active" id="btn-type-dog" onclick="setScheduleType('สุนัข')"><i class="fas fa-dog"></i> สุนัข</button>
+                <button type="button" class="btn-type-sel" id="btn-type-cat" onclick="setScheduleType('แมว')"><i class="fas fa-cat"></i> แมว</button>
+            </div>
+
+            <div class="modal-body-scroll">
+                <div class="form-row">
+                    <div><label>วันที่</label><input type="date" id="scd-date"></div>
+                    <div><label>เวลา (เริ่ม)</label><select id="scd-time"></select></div>
+                </div>
+                <div class="form-row">
+                    <div><label>ชื่อสัตว์เลี้ยง</label><input type="text" id="scd-name" placeholder="ชื่อน้อง..."></div>
+                    <div><label>สายพันธุ์</label><select id="scd-breed"></select></div>
+                </div>
+                <div style="margin-bottom: 15px;">
+                    <label>บริการ</label>
+                    <select id="scd-service">
+                        <option value="อาบน้ำ">อาบน้ำ</option>
+                        <option value="อาบน้ำตัดขน">อาบน้ำตัดขน</option>
+                        <option value="สปา">สปา</option>
+                        <option value="สปาตัดขน">สปาตัดขน</option>
+                    </select>
+                </div>
+                <div style="margin-bottom: 10px;">
+                    <label>หมายเหตุ</label>
+                    <textarea id="scd-note" rows="3" placeholder="รายละเอียดเพิ่มเติม..."></textarea>
+                </div>
+            </div>
+            
+            <button class="btn-checkin" onclick="saveNewSchedule()" style="width: 100%; justify-content: center; flex-shrink: 0; padding: 15px;">บันทึกคิว</button>
+        </div>
+    </div>
+
+    <!-- Sidebar (Desktop) -->
+    <div class="sidebar">
+        <div class="logo"><i class="fas fa-paw"></i></div>
+        <div class="nav-item active" onclick="switchPage('home')"><i class="fas fa-store"></i> <span>หน้าหลัก</span></div>
+        <div class="nav-item" onclick="switchPage('schedule')"><i class="fas fa-calendar-alt"></i> <span>นัดหมาย</span></div>
+        <div class="nav-item" onclick="switchPage('dashboard')"><i class="fas fa-chart-pie"></i> <span>แดชบอร์ด</span></div>
+        <div class="nav-item" onclick="switchPage('report')"><i class="fas fa-file-invoice-dollar"></i> <span>รายงาน</span></div>
+        <div class="nav-item" onclick="switchPage('settings')"><i class="fas fa-cog"></i> <span>ตั้งค่า</span></div>
+    </div>
+
+    <!-- Bottom Nav (Mobile) -->
+    <div class="bottom-nav">
+        <button class="bottom-nav-item active" onclick="switchPage('home')"><i class="fas fa-store"></i><span>หน้าหลัก</span></button>
+        <button class="bottom-nav-item" onclick="switchPage('schedule')"><i class="fas fa-calendar-alt"></i><span>นัดหมาย</span></button>
+        <button class="bottom-nav-item" onclick="switchPage('dashboard')"><i class="fas fa-chart-pie"></i><span>สรุป</span></button>
+        <button class="bottom-nav-item" onclick="switchPage('report')"><i class="fas fa-file-invoice"></i><span>รายงาน</span></button>
+        <button class="bottom-nav-item" onclick="switchPage('settings')"><i class="fas fa-cog"></i><span>ตั้งค่า</span></button>
+    </div>
+
+    <div class="main">
+        <div class="header">
+            <div>
+                <h1 id="page-title">บริการหน้าร้าน (POS)</h1>
+                <div style="font-size: 0.9rem; color: var(--text-sub); margin-top: 5px;" id="currentDate">loading...</div>
+            </div>
+            <!-- Connection Status -->
+            <div class="connection-status">
+                <div id="status-dot" class="status-dot"></div>
+                <span id="status-text">เชื่อมต่อ...</span>
+            </div>
+        </div>
+
+        <!-- PAGE: HOME -->
+        <div id="page-home" class="grid-pos">
+            <div class="card" style="height: fit-content;">
+                <h3 style="margin-top:0; color:var(--primary); margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px;">🐶 รับลูกค้าใหม่ / แก้ไข</h3>
+                
+                <div class="form-row">
+                    <div><label>วันที่</label><input type="date" id="dateInput"></div>
+                    <div><label>ชื่อสัตว์เลี้ยง</label><input type="text" id="petName" placeholder="ชื่อน้อง..."></div>
+                </div>
+
+                <div class="option-group" data-group="type">
+                    <label>ประเภทสัตว์</label>
+                    <div class="option-grid">
+                        <div class="btn-option" data-value="สุนัข" onclick="setOption('type', 'สุนัข', this)" style="height: 60px;"><i class="fas fa-dog fa-2x"></i></div>
+                        <div class="btn-option" data-value="แมว" onclick="setOption('type', 'แมว', this)" style="height: 60px;"><i class="fas fa-cat fa-2x"></i></div>
+                        <div class="btn-option" data-value="มัดจำ" onclick="setOption('type', 'มัดจำ', this)" style="height: 60px;"><i class="fas fa-money-bill-wave fa-2x"></i><small>มัดจำ</small></div>
+                    </div>
+                </div>
+
+                <div class="option-group" data-group="size"><label>ขนาด (Size)</label><div class="size-grid" id="size-container"></div></div>
+                <div class="option-group" data-group="service">
+                    <label>บริการหลัก</label>
+                    <div class="option-grid">
+                        <div class="btn-option" data-value="Full Grooming" onclick="setOption('service', 'Full Grooming', this)">Full Grooming</div>
+                        <div class="btn-option" data-value="G&P Grooming" onclick="setOption('service', 'G&P Grooming', this)">G&P Grooming</div>
+                        <div class="btn-option" data-value="Fur Grooming" onclick="setOption('service', 'Fur Grooming', this)">Fur Grooming</div>
+                        <div class="btn-option" data-value="G&P+Fur" onclick="setOption('service', 'G&P+Fur', this)">G&P + Fur</div>
+                    </div>
+                </div>
+                <div class="option-group" data-group="fur">
+                    <label>ประเภทขน</label>
+                    <div class="option-grid">
+                        <div class="btn-option" data-value="ขนสั้น" onclick="setOption('fur', 'ขนสั้น', this)">ขนสั้น</div>
+                        <div class="btn-option" data-value="ขนยาว" onclick="setOption('fur', 'ขนยาว', this)">ขนยาว</div>
+                    </div>
+                </div>
+                <div class="option-group" data-group="addon">
+                    <label>บริการเสริม</label>
+                    <div class="option-grid">
+                        <div class="btn-option active" data-value="ไม่เลือก" onclick="setOption('addon', 0, this, 'ไม่เลือก')">ไม่เลือก</div>
+                        <div class="btn-option" data-value="ขจัดคราบมัน" onclick="setOption('addon', 150, this, 'ขจัดคราบมัน')">ขจัดคราบมัน<small>+150฿</small></div>
+                        <div class="btn-option" data-value="สางขน (100)" onclick="setOption('addon', 100, this, 'สางขน (100)')">สางขน<small>+100฿</small></div>
+                        <div class="btn-option" data-value="สางขน (150)" onclick="setOption('addon', 150, this, 'สางขน (150)')">สางขน<small>+150฿</small></div>
+                        <div class="btn-option" data-value="สางขน (200)" onclick="setOption('addon', 200, this, 'สางขน (200)')">สางขน<small>+200฿</small></div>
+                        <div class="btn-option" data-value="ตัดเล็บ" onclick="setOption('addon', 50, this, 'ตัดเล็บ')">ตัดเล็บ<small>+50฿</small></div>
+                    </div>
+                </div>
+                <div class="option-group" data-group="money">
+                    <label>มัดจำล่วงหน้า (ถ้ามี)</label>
+                    <div class="option-grid" style="display: flex; gap: 10px;">
+                        <div class="btn-option" onclick="adjustCheckinDeposit(-100)" style="font-weight:bold; font-size:1.5rem; color:var(--danger);">-</div>
+                        <div id="checkin-deposit-val" class="btn-option active" style="flex: 2; pointer-events: none; font-size:1.5rem;">0</div>
+                        <div class="btn-option" onclick="adjustCheckinDeposit(100)" style="font-weight:bold; font-size:1.5rem; color:var(--success);">+</div>
+                    </div>
+                </div>
+                <div class="option-group" data-group="extra"><label>แชมพู</label><div class="option-grid" id="shampoo-container"></div></div>
+                <div class="option-group" data-group="extra"><label>สปา</label><div class="option-grid" id="spa-container"></div></div>
+                <div class="preview-bar">
+                    <div><span style="font-size: 0.9rem; opacity: 0.8;">ราคาประเมิน:</span><strong style="font-size: 1.2rem; display:block;" id="preview-price">0 ฿</strong></div>
+                    <div style="display:flex; gap:10px;">
+                        <button id="btn-cancel-edit" class="btn-cancel-edit" onclick="cancelEdit()">ยกเลิก</button>
+                        <button id="btn-checkin" class="btn-checkin" onclick="addToQueue()"><i class="fas fa-save"></i> บันทึกเข้าระบบ</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="display:flex; flex-direction:column; height: calc(100vh - 120px);">
+                <h3 style="margin-top:0; color:var(--text-main); margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;">⏳ คิวงานปัจจุบัน</h3>
+                <div id="queue-container" class="queue-container"></div>
+                <div class="queue-actions">
+                    <button id="btn-checkout-action" class="btn-go-checkout" onclick="goToCheckout()">
+                        <span><i class="fas fa-cash-register"></i> ชำระเงินที่เลือก</span>
+                        <span id="selected-count-badge" style="background:rgba(255,255,255,0.2); padding:2px 8px; border-radius:10px; font-size:0.9rem;">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE: SCHEDULE -->
+        <div id="page-schedule" style="display: none;">
+            <div class="dashboard-filters" style="justify-content: space-between;">
+                <div style="display:flex; align-items:center;">
+                    <div class="view-toggle">
+                        <button id="btn-view-daily" class="active" onclick="toggleScheduleView('daily')">รายวัน</button>
+                        <button id="btn-view-monthly" onclick="toggleScheduleView('monthly')">รายเดือน</button>
+                    </div>
+                    <h2 style="margin: 0; font-size: 1.2rem;"><i class="fas fa-clipboard-list"></i> บอร์ดคิวงาน</h2>
+                </div>
+                
+                <!-- Daily Controls -->
+                <div id="schedule-daily-controls" style="display:flex; align-items:center; gap:10px;">
+                    <div style="border-left:1px solid #ccc; padding-left:15px; display:flex; align-items:center; gap:10px;">
+                        <div class="date-nav-btn" onclick="shiftScheduleDate(-1)"><i class="fas fa-chevron-left"></i></div>
+                        <input type="date" id="scd-board-date" onchange="renderSchedule()" style="padding: 8px; border:none; background:transparent; font-family:'Prompt'; font-size:1rem; cursor:pointer;">
+                        <div class="date-nav-btn" onclick="shiftScheduleDate(1)"><i class="fas fa-chevron-right"></i></div>
+                    </div>
+                    <button class="btn-checkin" onclick="openScheduleModal()" style="font-size: 0.9rem; padding: 10px 15px;"><i class="fas fa-plus"></i> ลงคิว</button>
+                </div>
+
+                <!-- Monthly Controls -->
+                <div id="schedule-monthly-controls" style="display:none; align-items:center; gap:10px;">
+                    <div class="date-nav-btn" onclick="shiftMonthDate(-1)"><i class="fas fa-chevron-left"></i></div>
+                    <span id="monthly-view-label" style="font-weight:600; min-width:120px; text-align:center;"></span>
+                    <div class="date-nav-btn" onclick="shiftMonthDate(1)"><i class="fas fa-chevron-right"></i></div>
+                </div>
+            </div>
+
+            <!-- Daily View Content -->
+            <div id="schedule-daily-view">
+                <div class="scorecards">
+                    <div class="sc-item blue"><div class="sc-label">คิวทั้งหมด</div><div class="sc-value" id="scd-total">0</div></div>
+                    <div class="sc-item orange"><div class="sc-label">กำลังทำ</div><div class="sc-value" id="scd-doing">0</div></div>
+                    <div class="sc-item green"><div class="sc-label">เสร็จแล้ว</div><div class="sc-value" id="scd-done">0</div></div>
+                </div>
+                <div class="schedule-grid" id="schedule-container"></div>
+            </div>
+
+            <!-- Monthly View Content -->
+            <div id="schedule-monthly-view" style="display:none;">
+                <div class="calendar-grid" id="calendar-grid"></div>
+            </div>
+        </div>
+
+        <!-- PAGE: CHECKOUT -->
+        <div id="page-checkout" class="grid-checkout" style="display: none;">
+            <div class="card">
+                <h3>🧾 รายการที่กำลังชำระเงิน</h3>
+                <div class="cart-list" id="checkout-list"></div>
+                <button class="btn-del" style="width:100%; border-radius:8px; margin-top:10px; background:#F3F4F6; color:var(--text-sub); padding:10px;" onclick="cancelCheckout()"><i class="fas fa-arrow-left"></i> ย้อนกลับ</button>
+            </div>
+            <div class="receipt-card">
+                <div class="card">
+                    <h3 style="margin-top:0;">💰 สรุปยอดเงิน</h3>
+                    <div class="option-group" data-group="money">
+                        <label>ระดับสมาชิก / ส่วนลด</label>
+                        <div class="option-grid">
+                            <div class="btn-option active" onclick="setOption('membership', 0, this, 'ไม่มีสมาชิก')">ไม่มีสมาชิก<small>0%</small></div>
+                            <div class="btn-option" onclick="setOption('membership', 0.05, this, 'Likely')">Likely<small>5%</small></div>
+                            <div class="btn-option" onclick="setOption('membership', 0.07, this, 'Lovely')">Lovely<small>7%</small></div>
+                            <div class="btn-option" onclick="setOption('membership', 0.10, this, 'Family')">Family<small>10%</small></div>
+                            <div class="btn-option" onclick="setOption('membership', 0.12, this, 'สมาชิกใหม่')">สมาชิกใหม่<small>12%</small></div>
+                            <div class="btn-option" onclick="setOption('membership', 0.20, this, 'Gowabi')">Gowabi<small>20%</small></div>
+                            <div class="btn-option" onclick="setOption('membership', 0.10, this, 'Voucher')">Voucher<small>10%</small></div>
+                        </div>
+                    </div>
+                    <div class="option-group" data-group="money">
+                        <label>หักมัดจำ</label>
+                        <div class="option-grid" style="display: flex; gap: 10px;">
+                            <div class="btn-option" onclick="adjustDeposit(-100)" style="font-weight:bold; font-size:1.5rem; color:var(--danger);">-</div>
+                            <div id="deposit-val" class="btn-option active" style="flex: 2; pointer-events: none; font-size:1.5rem;">0</div>
+                            <div class="btn-option" onclick="adjustDeposit(100)" style="font-weight:bold; font-size:1.5rem; color:var(--success);">+</div>
+                        </div>
+                    </div>
+                    <div class="receipt-box">
+                        <div class="receipt-row"><span>รวมเป็นเงิน</span><span id="txt-subtotal">0</span></div>
+                        <div class="receipt-row" style="color: var(--danger);"><span>ส่วนลดสมาชิก</span><span id="txt-disc">0</span></div>
+                        <div class="receipt-row"><span>หักมัดจำ</span><span id="txt-deposit">0</span></div>
+                        <div class="receipt-row total"><span>ยอดสุทธิ</span><span id="txt-net">0 ฿</span></div>
+                    </div>
+                    <div class="option-group" data-group="money" style="margin-top: 15px; margin-bottom: 0;">
+                        <label>ชำระเงิน</label>
+                        <div class="option-grid">
+                            <div class="btn-option active" onclick="setOption('payment', 'เงินสด', this)">💵 เงินสด</div>
+                            <div class="btn-option" onclick="setOption('payment', 'โอนเงิน', this)">🏦 โอนเงิน</div>
+                        </div>
+                    </div>
+                    <div class="btn-group-pay">
+                        <button class="btn-print" onclick="printReceipt()"><i class="fas fa-print"></i></button>
+                        <button class="btn-save" onclick="saveBill()"><i class="fas fa-check-double"></i> เช็คบิล (จบงาน)</button>
+                    </div>
+                    <button class="btn-ai" onclick="generateReceiptNote()"><i class="fas fa-magic"></i> AI แต่งคำขอบคุณ</button>
+                    <div id="ai-receipt-result" class="ai-result-box"></div>
+                    <div id="ai-receipt-loading" class="ai-loading"><i class="fas fa-spinner fa-spin"></i> กำลังสร้างข้อความ...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE: DASHBOARD -->
+        <div id="page-dashboard" style="display: none;">
+            <div class="dashboard-filters">
+                <i class="fas fa-filter" style="color: var(--text-sub); margin-right: 10px;"></i>
+                <div class="filter-group"><label>ตั้งแต่วันที่:</label><input type="date" id="filterStart" onchange="renderDashboard()"></div>
+                <div class="filter-group"><label>ถึงวันที่:</label><input type="date" id="filterEnd" onchange="renderDashboard()"></div>
+                <div class="filter-group" style="margin-left: 20px;">
+                    <label>ประเภทสัตว์:</label>
+                    <select id="filterPet" onchange="renderDashboard()"><option value="all">สัตว์ทุกประเภท</option><option value="สุนัข">สุนัข</option><option value="แมว">แมว</option></select>
+                </div>
+            </div>
+            <div class="scorecards">
+                <div class="sc-item blue"><div class="sc-label">รายได้สุทธิ (ยอด N)</div><div class="sc-value" id="sc-revenue">0 ฿</div></div>
+                <div class="sc-item green"><div class="sc-label">จำนวนสุนัข</div><div class="sc-value" id="sc-dog">0 ตัว</div></div>
+                <div class="sc-item red"><div class="sc-label">จำนวนแมว</div><div class="sc-value" id="sc-cat">0 ตัว</div></div>
+                <div class="sc-item"><div class="sc-label">จำนวนงานทั้งหมด</div><div class="sc-value" id="sc-total">0 งาน</div></div>
+            </div>
+            <div style="margin-bottom: 25px;">
+                <button class="btn-ai" style="width: auto; padding: 10px 20px;" onclick="analyzeSalesWithAI()"><i class="fas fa-robot"></i> ✨ วิเคราะห์ยอดขายด้วย AI</button>
+                <div id="ai-insight-result" class="ai-result-box"></div>
+                <div id="ai-insight-loading" class="ai-loading"><i class="fas fa-spinner fa-spin"></i> AI กำลังวิเคราะห์ข้อมูล...</div>
+            </div>
+            <div class="charts-grid">
+                <div class="card"><h3>🐶 สัดส่วนลูกค้า</h3><div class="chart-container"><canvas id="petPieChart"></canvas></div></div>
+                <div class="card"><h3>🏆 บริการยอดฮิต</h3><div class="chart-container"><canvas id="serviceBarChart"></canvas></div></div>
+            </div>
+            <div class="charts-grid" style="margin-top: 25px;">
+                <div class="card"><h3>🧴 แชมพูยอดนิยม</h3><div class="chart-container"><canvas id="shampooBarChart"></canvas></div></div>
+                <div class="card"><h3>🛁 สปายอดนิยม</h3><div class="chart-container"><canvas id="spaBarChart"></canvas></div></div>
+            </div>
+            <div class="card" style="margin-top: 25px;">
+                <h3>📜 ประวัติรายการ</h3>
+                <div style="overflow-x: auto;"><table class="report-table"><thead><tr><th>วันที่</th><th>ชื่อสัตว์</th><th>ประเภท/ขนาด</th><th>บริการ</th><th>แชมพู</th><th>สปา</th><th>ราคา</th><th>ชำระโดย</th><th>ลบ</th></tr></thead><tbody id="dashboard-history-body"></tbody></table></div>
+            </div>
+        </div>
+
+        <!-- PAGE: REPORT -->
+        <div id="page-report" style="display: none;">
+            <div class="dashboard-filters" style="justify-content: space-between;">
+                <div style="display:flex; gap:15px; align-items:center;">
+                    <div class="filter-group">
+                        <label>ประเภทรายงาน:</label>
+                        <select id="reportType" onchange="toggleReportInputs()">
+                            <option value="daily">รายวัน</option>
+                            <option value="monthly" selected>รายเดือน</option>
+                            <option value="yearly">รายปี</option>
+                        </select>
+                    </div>
+                    <div class="filter-group" id="input-daily" style="display:none;"><input type="date" id="reportDate" onchange="renderReport()"></div>
+                    <div class="filter-group" id="input-monthly"><input type="month" id="reportMonth" onchange="renderReport()"></div>
+                    <div class="filter-group" id="input-yearly" style="display:none;"><select id="reportYear" onchange="renderReport()"></select></div>
+                </div>
+                <button class="btn-print" onclick="printFullReport()" style="max-width: 200px; background:var(--theme-red); color:white; border:none;"><i class="fas fa-file-pdf"></i> Export PDF / Print</button>
+            </div>
+            <div class="scorecards">
+                <div class="sc-item blue"><div class="sc-label">ยอดขายสุทธิ</div><div class="sc-value" id="rpt-total">0 ฿</div></div>
+                <div class="sc-item red"><div class="sc-label">ส่วนลดรวม</div><div class="sc-value" id="rpt-discount">0 ฿</div></div>
+                <div class="sc-item green"><div class="sc-label">💵 เงินสด</div><div class="sc-value" id="rpt-cash">0 ฿</div></div>
+                <div class="sc-item orange"><div class="sc-label">🏦 โอนเงิน</div><div class="sc-value" id="rpt-transfer">0 ฿</div></div>
+                <div class="sc-item"><div class="sc-label">จำนวนงาน</div><div class="sc-value" id="rpt-jobs">0 งาน</div></div>
+            </div>
+            <div class="card">
+                <h3>📄 ตัวอย่างรายงาน</h3>
+                <div style="overflow-x: auto;">
+                    <table class="report-table">
+                        <thead><tr><th>วันที่</th><th>ชื่อสัตว์</th><th>ประเภท</th><th>บริการ</th><th style="text-align:right;">ราคาเต็ม</th><th style="text-align:right; color:var(--danger);">ส่วนลด</th><th style="text-align:right; color:var(--warning);">หักมัดจำ</th><th style="text-align:right;">ราคาสุทธิ</th><th>ประเภทส่วนลด</th><th>ชำระโดย</th></tr></thead>
+                        <tbody id="report-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE: SETTINGS -->
+        <div id="page-settings" style="display: none;">
+            <div class="header"><h1>⚙️ ตั้งค่าร้าน</h1></div>
+            <div class="settings-grid">
+                
+                <!-- CARD 1: SHOP INFO -->
+                <div class="card">
+                    <div class="setting-header"><h3>🏢 ข้อมูลร้าน (หัวบิล)</h3></div>
+                    <label>ชื่อร้าน</label>
+                    <input type="text" id="set-shopName" class="setting-input" placeholder="Pet Salon">
+                    <label>ที่อยู่</label>
+                    <textarea id="set-shopAddress" class="setting-input" rows="3" placeholder="ที่อยู่..."></textarea>
+                    <label>เบอร์โทร</label>
+                    <input type="text" id="set-shopPhone" class="setting-input" placeholder="0xx-xxx-xxxx">
+                    <label>เลขผู้เสียภาษี (ถ้ามี)</label>
+                    <input type="text" id="set-shopTaxId" class="setting-input" placeholder="">
+                    <button class="btn-save-settings" onclick="saveShopInfo()"><i class="fas fa-save"></i> บันทึกข้อมูลร้าน</button>
+                </div>
+
+                <!-- CARD 2: HOLIDAY SETTINGS -->
+                <div class="card">
+                    <div class="setting-header"><h3>⛔ ตั้งวันหยุดร้าน</h3></div>
+                    <label style="margin-bottom:10px; display:block;">เลือกวันหยุดประจำสัปดาห์</label>
+                    <div class="week-selector">
+                        <label class="day-checkbox"><input type="checkbox" value="1"> จันทร์</label>
+                        <label class="day-checkbox"><input type="checkbox" value="2"> อังคาร</label>
+                        <label class="day-checkbox"><input type="checkbox" value="3"> พุธ</label>
+                        <label class="day-checkbox"><input type="checkbox" value="4"> พฤหัส</label>
+                        <label class="day-checkbox"><input type="checkbox" value="5"> ศุกร์</label>
+                        <label class="day-checkbox"><input type="checkbox" value="6"> เสาร์</label>
+                        <label class="day-checkbox"><input type="checkbox" value="0"> อาทิตย์</label>
+                    </div>
+                    <button class="btn-save-settings" onclick="saveShopInfo()"><i class="fas fa-save"></i> บันทึกการตั้งค่า</button>
+                </div>
+
+                <!-- CARD 3: RECEIPT CONFIG -->
+                <div class="card">
+                    <div class="setting-header"><h3>🧾 ตั้งค่าใบเสร็จ</h3></div>
+                    <label>ข้อความท้ายใบเสร็จ</label>
+                    <input type="text" id="set-receiptFooter" class="setting-input" placeholder="ขอบคุณที่ใช้บริการ">
+                    <label style="margin-top:15px; color:var(--theme-indigo);">🏦 ข้อมูลบัญชีธนาคาร (โชว์เมื่อโอน)</label>
+                    <textarea id="set-bankInfo" class="setting-input" rows="3" placeholder="ธ.กสิกรไทย 123-4-56789-0 ชื่อบัญชี..."></textarea>
+                    <button class="btn-save-settings" onclick="saveShopInfo()"><i class="fas fa-save"></i> บันทึกการตั้งค่า</button>
+                </div>
+
+                <!-- CARD 4: SHAMPOO -->
+                <div class="card">
+                    <div class="setting-header"><h3>🧴 รายการแชมพู</h3></div>
+                    <ul class="item-list" id="list-shampoo"></ul>
+                    <div class="add-box">
+                        <input type="text" id="newShampoo" placeholder="ชื่อ..."><button class="btn-add" onclick="addSetting('shampoo')">เพิ่ม</button>
+                    </div>
+                </div>
+
+                <!-- CARD 5: SPA -->
+                <div class="card">
+                    <div class="setting-header"><h3>🛁 รายการสปา</h3></div>
+                    <ul class="item-list" id="list-spa"></ul>
+                    <div class="add-box">
+                        <input type="text" id="newSpa" placeholder="ชื่อ..."><button class="btn-add" onclick="addSetting('spa')">เพิ่ม</button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Print Areas -->
+    <div id="print-area-receipt">
+        <div class="print-header">
+            <h2 id="p-shopName">Pet Salon</h2>
+            <p id="p-shopAddr" style="font-size:0.8rem; color:#555;"></p>
+            <p id="p-shopPhone" style="font-size:0.8rem; color:#555;"></p>
+            <p style="margin-top:5px; border-top:1px dashed #000; padding-top:5px;">ใบเสร็จรับเงิน</p>
+            <p id="p-date"></p>
+        </div>
+        <div id="p-items-list" style="border-bottom: 1px dashed #000; padding-bottom:10px; margin-bottom:10px;"></div>
+        <div class="print-row"><span>รวมเป็นเงิน:</span><span id="p-subtotal"></span></div>
+        <div class="print-row"><span>ส่วนลด:</span><span id="p-disc"></span></div>
+        <div class="print-row"><span>หักมัดจำ:</span><span id="p-deposit"></span></div>
+        <div class="print-total print-row"><span>ยอดสุทธิ:</span><span id="p-total"></span></div>
+        <div class="print-row" style="margin-top:5px;font-size:0.8rem;"><span>ชำระโดย:</span><span id="p-method"></span></div>
+        
+        <!-- Bank Info Section -->
+        <div id="p-bank-section" style="display:none; margin-top:10px; padding:8px; border:1px solid #ddd; border-radius:4px; font-size:0.75rem; text-align:center; background:#f9f9f9;">
+            <strong>โอนเงินเข้าบัญชี:</strong><br>
+            <span id="p-bankInfo" style="white-space: pre-line;"></span>
+        </div>
+
+        <div id="p-ai-note" style="margin-top:15px; border-top:1px dashed #ccc; padding-top:10px; font-size:0.85rem; font-style:italic; text-align:center;"></div>
+        <div class="print-footer"><p id="p-footer">ขอบคุณที่ใช้บริการ</p></div>
+    </div>
+
+    <div id="print-area-report">
+        <div class="rpt-header"><div class="rpt-title"><h1>Pet Salon - รายงานยอดขาย</h1><h3 id="prt-subtitle" style="margin:5px 0 0 0; color:#444;">ประจำเดือน ...</h3></div><div class="rpt-meta"><p>พิมพ์เมื่อ: <span id="prt-timestamp"></span></p></div></div>
+        <div class="rpt-summary"><div class="rpt-box"><span>ยอดขายสุทธิ</span><strong id="prt-total">0</strong></div><div class="rpt-box"><span>ส่วนลดรวม</span><strong id="prt-discount">0</strong></div><div class="rpt-box"><span>เงินสด</span><strong id="prt-cash">0</strong></div><div class="rpt-box"><span>โอนเงิน</span><strong id="prt-transfer">0</strong></div><div class="rpt-box"><span>จำนวนงาน</span><strong id="prt-jobs">0</strong></div></div>
+        <table class="rpt-table"><thead><tr><th style="width:10%">วันที่/เวลา</th><th style="width:15%">ชื่อสัตว์</th><th style="width:7%">ชนิด</th><th style="width:15%">บริการ</th><th style="width:9%; text-align:right;">ราคาเต็ม</th><th style="width:8%; text-align:right;">ส่วนลด</th><th style="width:8%; text-align:right;">หักมัดจำ</th><th style="width:9%; text-align:right;">ราคาสุทธิ</th><th style="width:12%">ประเภทส่วนลด</th><th style="width:7%">ชำระโดย</th></tr></thead><tbody id="prt-tbody"></tbody></table>
+        <div class="print-footer" style="margin-top:40px; border-top:1px solid #ccc; padding-top:10px;"><p>--- สิ้นสุดรายงาน ---</p></div>
+    </div>
+
+    <!-- MAIN SCRIPT (MODULE) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy, setDoc, where, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- 🔴 1. FIREBASE CONFIG 🔴 ---
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pet-salon-pos-default';
+        const apiKey = ""; // API Key for Gemini
+
+        // --- 2. GLOBAL VARIABLES (window scope) ---
+        window.transactions = []; window.activeQueue = []; window.checkoutCart = []; window.scheduleList = [];
+        let user = null;
+        
+        // Initial state
+        let posState = { 
+            type: null, size: null, sizeTxt: '', fur: null, 
+            service: null, addon: 0, addonName: 'ไม่เลือก',
+            shampoo: '-', spa: '-', membership: 0, memName: 'ไม่มีสมาชิก', deposit: 0, payment: 'เงินสด',
+            editingId: null
+        };
+        window.posState = posState;
+        window.newScheduleState = { type: 'สุนัข' };
+        window.editingScheduleId = null;
+        window.scheduleViewMode = 'daily'; 
+        window.currentMonthViewDate = new Date();
+
+        // Data Tables
+        const priceTable = { "แมว": { "S": { "Full Grooming": { "ขนสั้น": 350, "ขนยาว": 400 }, "G&P Grooming": { "ขนสั้น": 500, "ขนยาว": 550 }, "Fur Grooming": { "ขนสั้น": 600, "ขนยาว": 600 }, "G&P+Fur": { "ขนสั้น": 750, "ขนยาว": 750 } }, "M": { "Full Grooming": { "ขนสั้น": 450, "ขนยาว": 500 }, "G&P Grooming": { "ขนสั้น": 600, "ขนยาว": 650 }, "Fur Grooming": { "ขนสั้น": 750, "ขนยาว": 750 }, "G&P+Fur": { "ขนสั้น": 900, "ขนยาว": 900 } }, "L": { "Full Grooming": { "ขนสั้น": 550, "ขนยาว": 600 }, "G&P Grooming": { "ขนสั้น": 700, "ขนยาว": 750 }, "Fur Grooming": { "ขนสั้น": 900, "ขนยาว": 900 }, "G&P+Fur": { "ขนสั้น": 1050, "ขนยาว": 1050 } }, "XL": { "Full Grooming": { "ขนสั้น": 650, "ขนยาว": 700 }, "G&P Grooming": { "ขนสั้น": 800, "ขนยาว": 850 }, "Fur Grooming": { "ขนสั้น": 1050, "ขนยาว": 1050 }, "G&P+Fur": { "ขนสั้น": 1200, "ขนยาว": 1200 } } }, "สุนัข": { "XS": { "Full Grooming": { "ขนสั้น": 250, "ขนยาว": 350 }, "G&P Grooming": { "ขนสั้น": 450, "ขนยาว": 700 }, "Fur Grooming": { "ขนสั้น": 500, "ขนยาว": 500 }, "G&P+Fur": { "ขนสั้น": 500, "ขนยาว": 500 } }, "S": { "Full Grooming": { "ขนสั้น": 350, "ขนยาว": 450 }, "G&P Grooming": { "ขนสั้น": 550, "ขนยาว": 900 }, "Fur Grooming": { "ขนสั้น": 700, "ขนยาว": 700 }, "G&P+Fur": { "ขนสั้น": 700, "ขนยาว": 700 } }, "M": { "Full Grooming": { "ขนสั้น": 450, "ขนยาว": 550 }, "G&P Grooming": { "ขนสั้น": 650, "ขนยาว": 1100 }, "Fur Grooming": { "ขนสั้น": 900, "ขนยาว": 900 }, "G&P+Fur": { "ขนสั้น": 900, "ขนยาว": 900 } }, "L": { "Full Grooming": { "ขนสั้น": 650, "ขนยาว": 750 }, "G&P Grooming": { "ขนสั้น": 850, "ขนยาว": 1500 }, "Fur Grooming": { "ขนสั้น": 1300, "ขนยาว": 1300 }, "G&P+Fur": { "ขนสั้น": 1300, "ขนยาว": 1300 } }, "XL": { "Full Grooming": { "ขนสั้น": 850, "ขนยาว": 950 }, "G&P Grooming": { "ขนสั้น": 1200, "ขนยาว": 2150 }, "Fur Grooming": { "ขนสั้น": 1600, "ขนยาว": 1600 }, "G&P+Fur": { "ขนสั้น": 1600, "ขนยาว": 1600 } }, "XXL": { "Full Grooming": { "ขนสั้น": 1200, "ขนยาว": 1500 }, "G&P Grooming": { "ขนสั้น": 1400, "ขนยาว": 2450 }, "Fur Grooming": { "ขนสั้น": 2250, "ขนยาว": 2250 }, "G&P+Fur": { "ขนสั้น": 2250, "ขนยาว": 2250 } }, "XXXL": { "Full Grooming": { "ขนสั้น": 1400, "ขนยาว": 1700 }, "G&P Grooming": { "ขนสั้น": 1600, "ขนยาว": 2850 }, "Fur Grooming": { "ขนสั้น": 2550, "ขนยาว": 2550 }, "G&P+Fur": { "ขนสั้น": 2550, "ขนยาว": 2550 } } } };
+        const sizeOptions = { "แมว": [ { val: "S", txt: "S - เล็ก (<2)" }, { val: "M", txt: "M - กลาง (2.1-5)" }, { val: "L", txt: "L - ใหญ่ (5.1-7)" }, { val: "XL", txt: "XL - ใหญ่มาก (>7.1)" } ], "สุนัข": [ { val: "XS", txt: "XS - เล็กมาก (<2)" }, { val: "S", txt: "S - เล็ก (2.1-5)" }, { val: "M", txt: "M - กลาง (5.1-10)" }, { val: "L", txt: "L - ใหญ่ (10.1-15)" }, { val: "XL", txt: "XL - ใหญ่มาก (15.1-25)" }, { val: "XXL", txt: "XXL - จัมโบ้ (25.1-35)" }, { val: "XXXL", txt: "XXXL - ยักษ์ (35.1-50)" } ], "มัดจำ": [] };
+        const breedList = { "สุนัข": ["ชิสุ", "ปอมเมอเรเนียน", "พุดเดิ้ล", "โกลเด้น รีทรีฟเวอร์", "ไซบีเรียน ฮัสกี้", "ชิวาวา", "เฟรนช์ บูลด็อก", "บีเกิล", "ยอร์คเชียร์ เทอร์เรีย", "มอลทีส", "ปั๊ก", "คอร์กี้", "ไทยบางแก้ว", "ไทยหลังอาน", "พันทาง/ผสม", "อื่นๆ"], "แมว": ["เปอร์เซีย", "สก็อตติช โฟลด์", "บริติช ชอร์ทแฮร์", "เมนคูน", "วิเชียรมาศ", "อเมริกัน ชอร์ทแฮร์", "ขาวมณี", "โคราช", "เบงกอล", "สฟิงซ์", "เอ็กโซติก ชอร์ทแฮร์", "ไทยผสม", "อื่นๆ"] };
+
+        window.appSettings = { 
+            shampoos: ["BB-Hawaii", "BB-Sweet Vanilla", "BB-Mild", "BB-YES", "Yu-Peony", "นำมาเอง"], 
+            spas: ["Rose", "Camomile", "Peppermint", "Coconut"],
+            shopName: "Pet Salon",
+            shopAddress: "",
+            shopPhone: "",
+            receiptFooter: "ขอบคุณที่ใช้บริการ",
+            bankInfo: "",
+            holidays: [] // 0=Sun, 1=Mon...
+        };
+
+        // --- Date Handling (Timezone Fixed) ---
+        const getLocalISODate = () => {
+            const d = new Date();
+            const offset = d.getTimezoneOffset() * 60000;
+            return new Date(d.getTime() - offset).toISOString().split('T')[0];
+        };
+        const todayStr = getLocalISODate();
+
+        // --- 3. LISTENERS ---
+        async function initApp() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (e) {
+                console.error("Auth Error:", e);
+                alert("การเชื่อมต่อล้มเหลว กรุณารีเฟรช");
+            }
+        }
+
+        onAuthStateChanged(auth, (u) => {
+            if (u) {
+                user = u;
+                startListeners();
+                document.getElementById('firebase-loader').style.opacity = '0';
+                setTimeout(()=> document.getElementById('firebase-loader').style.display = 'none', 500);
+            }
+        });
+
+        function startListeners() {
+            if(!user) return;
+            // Transactions - Using Correct Path
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), (snap) => {
+                window.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                if(document.getElementById('page-dashboard').style.display !== 'none') window.renderDashboard();
+                if(document.getElementById('page-report').style.display !== 'none') window.renderReport();
+            });
+            
+            // Unified Schedule Collection (Single Source of Truth)
+            // Listen to ALL items to filter locally for calendar, but for POS queue we filter by date
+            onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'schedule'), (snap) => {
+                window.scheduleList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+                
+                // Update views based on new data
+                window.renderQueue(); // Update Home POS Queue
+                
+                if(document.getElementById('page-schedule').style.display !== 'none') {
+                    if (window.scheduleViewMode === 'daily') window.renderSchedule();
+                    else window.renderMonthlySchedule();
+                }
+            });
+
+            // Settings - Use doc ID 'general'
+            onSnapshot(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general'), (snap) => {
+                if (snap.exists()) {
+                    window.appSettings = { ...window.appSettings, ...snap.data() };
+                } else {
+                    setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general'), window.appSettings);
+                }
+                window.renderDynamicButtons(); 
+                window.renderSettingsList();
+                window.populateSettingsInputs();
+            });
+            cleanupOldSchedules();
+        }
+        
+        async function cleanupOldSchedules() {
+            try {
+                const d = new Date(); d.setDate(d.getDate() - 30); // Keep last 30 days
+                const limitDate = d.toISOString().split('T')[0];
+                const q = query(collection(db, 'artifacts', appId, 'public', 'data', 'schedule'), where("date", "<", limitDate));
+                const snapshot = await getDocs(q);
+                const deletePromises = [];
+                snapshot.forEach((doc) => { deletePromises.push(deleteDoc(doc.ref)); });
+                await Promise.all(deletePromises);
+            } catch (e) { console.error("Cleanup error:", e); }
+        }
+
+        function updateConnectionStatus(isOnline) {
+            const dot = document.getElementById('status-dot');
+            const text = document.getElementById('status-text');
+            if (isOnline) { dot.className = 'status-dot online'; text.innerText = 'ออนไลน์'; } else { dot.className = 'status-dot offline'; text.innerText = 'ออฟไลน์'; }
+        }
+
+        // --- 4. EXPORT FUNCTIONS TO WINDOW ---
+        window.renderDynamicButtons = function() {
+            const shContainer = document.getElementById('shampoo-container'); shContainer.innerHTML = `<div class="btn-option ${posState.shampoo==='-'?'active':''}" onclick="setOption('shampoo', '-', this)">ไม่ระบุ</div>`; window.appSettings.shampoos.forEach(item => { shContainer.innerHTML += `<div class="btn-option ${posState.shampoo===item?'active':''}" onclick="setOption('shampoo', '${item}', this)">${item}</div>`; });
+            const spaContainer = document.getElementById('spa-container'); spaContainer.innerHTML = `<div class="btn-option ${posState.spa==='-'?'active':''}" onclick="setOption('spa', '-', this)">ไม่ทำสปา</div>`; window.appSettings.spas.forEach(item => { spaContainer.innerHTML += `<div class="btn-option ${posState.spa===item?'active':''}" onclick="setOption('spa', '${item}', this)">${item}</div>`; });
+        }
+
+        window.renderSizeButtons = function() {
+            const container = document.getElementById('size-container'); container.innerHTML = '';
+            let options = sizeOptions[posState.type] || [];
+            if (options.length === 0) return;
+            
+            options.forEach(opt => { 
+                let isActive = (posState.size === opt.val) ? 'active' : ''; 
+                let label = opt.txt.split(' - '); 
+                container.innerHTML += `<div class="btn-option ${isActive}" onclick="setSize('${opt.val}', '${opt.txt}', this)"><strong>${label[0]}</strong><small>${label[1] || ''}</small></div>`; 
+            });
+        }
+
+        window.updateVisibility = function() {
+            const isDeposit = posState.type === 'มัดจำ'; 
+            const animalOnly = isDeposit ? 'none' : 'block';
+            ['size', 'fur', 'service', 'addon', 'extra'].forEach(group => { 
+                document.querySelectorAll(`.option-group[data-group="${group}"]`).forEach(el => el.style.display = animalOnly); 
+            });
+            const depositOnly = isDeposit ? 'block' : 'none';
+            const moneyGroupHome = document.querySelector('#page-home .option-group[data-group="money"]');
+            if(moneyGroupHome) moneyGroupHome.style.display = depositOnly;
+        }
+
+        window.updateFormUI = function() {
+            const updateGroup = (group) => {
+                const groupEl = document.querySelector(`.option-group[data-group="${group}"] .option-grid`);
+                if(!groupEl) return;
+                Array.from(groupEl.children).forEach(btn => {
+                    let isActive = false;
+                    const val = btn.dataset.value || btn.innerText.trim();
+                    if(group === 'type') isActive = posState.type === val;
+                    else if(group === 'fur') isActive = posState.fur === val;
+                    else if(group === 'service') isActive = posState.service === val;
+                    else if(group === 'addon') isActive = posState.addonName && btn.innerText.includes(posState.addonName);
+                    if(isActive) btn.classList.add('active'); else btn.classList.remove('active');
+                });
+            };
+            updateGroup('type'); 
+            window.renderSizeButtons(); 
+            updateGroup('fur'); updateGroup('service'); updateGroup('addon'); 
+            window.renderDynamicButtons(); 
+            window.updateVisibility();
+        }
+
+        window.calculateItemPrice = function(state) {
+            if (state.type === 'มัดจำ') return state.deposit || 0;
+            if (!state.type || !state.size || !state.service || !state.fur) return 0; 
+            let base = 0; try { base = priceTable[state.type][state.size][state.service][state.fur]; } catch(e) { base = 0; }
+            return (base || 0) + state.addon;
+        }
+
+        window.calculatePreview = function() {
+            let price = window.calculateItemPrice(posState);
+            document.getElementById('preview-price').innerText = price.toLocaleString() + ' ฿';
+        }
+
+        window.setOption = function(key, value, el, label='') {
+            posState[key] = value;
+            if(key === 'addon') posState.addonName = label;
+            if(key === 'membership') posState.memName = label;
+            
+            if (key !== 'type') {
+                 let siblings = el.parentElement.children; 
+                 for(let sib of siblings) sib.classList.remove('active'); 
+                 el.classList.add('active');
+            }
+            
+            if(key === 'type') { 
+                posState.size = null; posState.sizeTxt = ''; 
+                window.renderSizeButtons(); 
+                window.updateVisibility(); 
+                const typeBtns = document.querySelectorAll('.option-group[data-group="type"] .btn-option');
+                typeBtns.forEach(btn => btn.classList.remove('active'));
+                el.classList.add('active');
+            }
+            
+            if(['membership','deposit','payment'].includes(key)) window.calculateBill(); else window.calculatePreview();
+        }
+
+        window.setSize = function(val, txt, el) { 
+            posState.size = val; posState.sizeTxt = txt; 
+            let siblings = el.parentElement.children; for(let sib of siblings) sib.classList.remove('active'); el.classList.add('active'); 
+            window.calculatePreview(); 
+        }
+
+        window.adjustCheckinDeposit = function(amount) {
+            posState.deposit = (posState.deposit || 0) + amount;
+            if(posState.deposit < 0) posState.deposit = 0;
+            document.getElementById('checkin-deposit-val').innerText = posState.deposit.toLocaleString();
+            window.calculatePreview();
+        }
+
+        window.resetForm = function() {
+            posState.type = null; posState.size = null; posState.sizeTxt = ''; posState.service = null; posState.fur = null; 
+            posState.addon = 0; posState.addonName = 'ไม่เลือก'; posState.shampoo = '-'; posState.spa = '-';
+            posState.membership = 0; posState.memName = 'ไม่มีสมาชิก'; posState.deposit = 0; posState.editingId = null;
+
+            document.getElementById('petName').value = '';
+            document.getElementById('checkin-deposit-val').innerText = "0";
+
+            let btn = document.getElementById('btn-checkin'); 
+            if(btn) { btn.innerHTML = '<i class="fas fa-save"></i> บันทึกเข้าระบบ'; btn.classList.remove('mode-edit'); }
+            let cancelBtn = document.getElementById('btn-cancel-edit');
+            if(cancelBtn) cancelBtn.style.display = 'none';
+
+            document.getElementById('size-container').innerHTML = '';
+            const typeBtns = document.querySelectorAll('.option-group[data-group="type"] .btn-option');
+            typeBtns.forEach(btn => btn.classList.remove('active'));
+
+            window.updateFormUI();
+            window.calculatePreview();
+        }
+
+        // ---------- UNIFIED ADD LOGIC ----------
+        window.addToQueue = async function() {
+            if (!posState.type) { alert("กรุณาเลือกประเภทสัตว์"); return; }
+            // Allow loose validation for deposit or initial checkin
+            
+            let price = window.calculateItemPrice(posState);
+            let petName = document.getElementById('petName').value || 'ลูกค้าทั่วไป';
+            let dateVal = document.getElementById('dateInput').value;
+
+            // Prepare Job Data
+            let job = {
+                date: dateVal,
+                time: new Date().toLocaleTimeString('th-TH', {hour: '2-digit', minute:'2-digit'}), // Auto time for Walk-in
+                petName: petName, name: petName, // Sync name fields
+                type: posState.type, 
+                size: posState.sizeTxt || '', 
+                service: posState.service || '-', 
+                fur: posState.fur || '-', 
+                addon: posState.addon, addonName: posState.addonName,
+                shampoo: posState.shampoo, spa: posState.spa, 
+                priceJ: price, deposit: posState.deposit || 0,
+                selected: false,
+                status: 'doing' // Walk-in from POS goes straight to 'Doing' (Active)
+            };
+
+            try {
+                if (posState.editingId) { 
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedule', posState.editingId), job); 
+                } else { 
+                    job.createdAt = new Date().toISOString();
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'schedule'), job); 
+                }
+                window.resetForm(); 
+            } catch(e) { console.error(e); alert("เกิดข้อผิดพลาดในการบันทึก"); }
+        }
+
+        window.checkInFromSchedule = function(job) {
+            // Pre-fill POS form with Schedule Data
+            posState.editingId = job.id; // Link ID to update existing doc
+            document.getElementById('petName').value = job.name;
+            document.getElementById('dateInput').value = job.date;
+            
+            // Auto Select Type & Service if matches
+            if(job.type) {
+                setOption('type', job.type, document.querySelector(`.btn-option[data-value="${job.type}"]`));
+            }
+            // Note: User still needs to select Size/Fur to calculate exact price if not set
+            
+            // Scroll to top
+            document.querySelector('.main').scrollTop = 0;
+            
+            // Change button text
+            let btn = document.getElementById('btn-checkin'); 
+            btn.innerHTML = '<i class="fas fa-check-circle"></i> ยืนยันรับงาน (Active)';
+        }
+
+        window.editQueueItem = function(id) {
+            let job = window.scheduleList.find(q => q.id === id); if(!job) return;
+            // Map Schedule Data back to POS State
+            posState.type = job.type;
+            posState.size = (job.size || '').split(' - ')[0]; 
+            posState.sizeTxt = job.size;
+            posState.fur = job.fur; posState.service = job.service;
+            posState.addon = job.addon; posState.addonName = job.addonName || 'ไม่เลือก';
+            posState.shampoo = job.shampoo; posState.spa = job.spa;
+            posState.deposit = job.deposit || 0; posState.editingId = job.id;
+            
+            document.getElementById('petName').value = job.name || job.petName;
+            document.getElementById('dateInput').value = job.date;
+            document.getElementById('checkin-deposit-val').innerText = posState.deposit.toLocaleString();
+            
+            window.updateFormUI(); 
+            window.calculatePreview();
+            
+            let btn = document.getElementById('btn-checkin');
+            btn.innerHTML = '<i class="fas fa-edit"></i> บันทึกการแก้ไข';
+            btn.classList.add('mode-edit');
+            document.getElementById('btn-cancel-edit').style.display = 'block';
+        }
+
+        window.cancelEdit = function() {
+            window.resetForm();
+        }
+        
+        window.deleteQueueItem = async function(id) { 
+            if(confirm("ลบรายการนี้?")) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedule', id)); 
+        }
+
+        // ---------- CORE RENDER LOGIC ----------
+        window.renderQueue = function() {
+            const container = document.getElementById('queue-container'); 
+            container.innerHTML = '';
+            
+            const today = getLocalISODate();
+            // Filter Schedule for Today's items that are NOT 'done'
+            // Only show 'doing' (Active) and 'pending' (Scheduled)
+            const todayJobs = window.scheduleList.filter(s => s.date === today && s.status !== 'done');
+            
+            // Sort: 'doing' first, then 'pending' by time
+            todayJobs.sort((a,b) => {
+                if (a.status === 'doing' && b.status !== 'doing') return -1;
+                if (a.status !== 'doing' && b.status === 'doing') return 1;
+                return (a.time || '').localeCompare(b.time || '');
+            });
+
+            if(todayJobs.length === 0) { 
+                container.innerHTML = '<div style="text-align:center; padding:40px; color:#999;">-- ว่าง ไม่มีงานในคิววันนี้ --</div>'; 
+                updateCheckoutButton();
+                return; 
+            }
+
+            todayJobs.forEach((job) => {
+                const isDoing = job.status === 'doing';
+                const isPending = job.status === 'pending';
+                
+                let cardClass = 'queue-card';
+                if (isDoing) cardClass += ' status-doing';
+                if (isPending) cardClass += ' status-scheduled';
+                if (job.selected) cardClass += ' selected';
+                if (job.id === posState.editingId) cardClass += ' editing';
+
+                let displayTitle = job.name || job.petName;
+                let displayDetails = `${job.type} ${job.size || ''}<br>${job.service}`;
+                
+                let cardContent = '';
+                
+                if (isDoing) {
+                    // ACTIVE ITEM (White)
+                    cardContent = `
+                        <div class="checkbox-overlay"></div>
+                        <button class="btn-del-queue-item" onclick="event.stopPropagation(); deleteQueueItem('${job.id}')"><i class="fas fa-trash"></i></button>
+                        <button class="btn-edit-queue" onclick="event.stopPropagation(); editQueueItem('${job.id}')"><i class="fas fa-pen"></i></button>
+                        <div class="q-header"><span class="q-name">${displayTitle}</span><span class="q-time"><i class="far fa-clock"></i> ${job.time}</span></div>
+                        <div class="q-details">${displayDetails}</div>
+                        <span class="q-price">${(job.priceJ || 0).toLocaleString()} ฿</span>
+                    `;
+                } else {
+                    // SCHEDULED ITEM (Gray) - Click to Check-in
+                    cardContent = `
+                        <div class="badge-scheduled"><i class="fas fa-calendar-check"></i> นัดหมาย ${job.time}</div>
+                        <div class="q-header"><span class="q-name">${displayTitle}</span></div>
+                        <div class="q-details" style="color:#64748B">${job.service}</div>
+                        <div style="font-size:0.8rem; color:var(--primary); margin-top:5px; font-weight:600;">แตะเพื่อรับงาน (Check-in)</div>
+                    `;
+                }
+
+                const card = document.createElement('div');
+                card.className = cardClass;
+                card.innerHTML = cardContent;
+                
+                card.onclick = () => {
+                    if (isPending) {
+                        checkInFromSchedule(job);
+                    } else {
+                        toggleQueueItem(job.id);
+                    }
+                };
+                
+                container.appendChild(card);
+            });
+            updateCheckoutButton();
+        }
+
+        window.toggleQueueItem = function(id) { 
+            // Only toggle selection for 'doing' items (to pay)
+            let item = window.scheduleList.find(q => q.id === id); 
+            if(item && item.status === 'doing') { 
+                // Toggle local selection state (we might need to persist this or handle locally)
+                // For simplicity, we just toggle a local property on the list since it re-renders from snapshot
+                // Note: Modifying window.scheduleList directly is okay for UI state if not persisted to DB
+                item.selected = !item.selected; 
+                window.renderQueue(); 
+            } 
+        }
+
+        function updateCheckoutButton() {
+            let selected = window.scheduleList.filter(j => j.selected && j.status === 'doing');
+            let btn = document.getElementById('btn-checkout-action');
+            if(selected.length > 0) { 
+                btn.classList.add('active'); 
+                document.getElementById('selected-count-badge').innerText = selected.length; 
+            } else { 
+                btn.classList.remove('active'); 
+                document.getElementById('selected-count-badge').innerText = '0'; 
+            }
+        }
+
+        window.goToCheckout = function() {
+            window.checkoutCart = window.scheduleList.filter(j => j.selected && j.status === 'doing');
+            if(window.checkoutCart.length === 0) return;
+            let totalDeposit = window.checkoutCart.reduce((sum, item) => sum + (item.deposit || 0), 0);
+            posState.deposit = totalDeposit; posState.membership = 0; posState.memName = 'ไม่มีสมาชิก';
+            window.updateDepositUI(); window.switchPage('checkout');
+        }
+
+        window.renderCheckoutList = function() {
+            const list = document.getElementById('checkout-list'); list.innerHTML = '';
+            window.checkoutCart.forEach(item => { list.innerHTML += `<div class="cart-item"><div class="cart-item-info"><strong>${item.name || item.petName}</strong><span style="font-size:0.8rem; color:#666;">${item.service}</span></div><span class="cart-item-price">${(item.priceJ || 0).toLocaleString()}</span></div>`; });
+            window.calculateBill();
+        }
+
+        window.calculateBill = function() {
+            let subtotal = window.checkoutCart.reduce((sum, item) => sum + (item.priceJ || 0), 0);
+            let discount = subtotal * posState.membership; let afterDisc = subtotal - discount; let net = Math.max(0, afterDisc - posState.deposit);
+            document.getElementById('txt-subtotal').innerText = subtotal.toLocaleString();
+            document.getElementById('txt-disc').innerText = "-" + discount.toLocaleString();
+            document.getElementById('txt-deposit').innerText = "-" + posState.deposit.toLocaleString();
+            document.getElementById('txt-net').innerText = net.toLocaleString() + " ฿";
+            return { subtotal, discount, net };
+        }
+
+        window.adjustDeposit = function(amount) { posState.deposit += amount; if(posState.deposit < 0) posState.deposit = 0; window.updateDepositUI(); window.calculateBill(); }
+        window.updateDepositUI = function() { document.getElementById('deposit-val').innerText = posState.deposit.toLocaleString(); }
+        window.cancelCheckout = function() { window.checkoutCart = []; window.switchPage('home'); }
+
+        window.saveBill = async function() {
+            if(window.checkoutCart.length === 0) { alert("กรุณาเพิ่มรายการลงบิลก่อน"); return; }
+            let billStats = window.calculateBill();
+            const batchPromises = [];
+            window.checkoutCart.forEach(item => {
+                let ratio = (billStats.subtotal > 0) ? ((item.priceJ||0) / billStats.subtotal) : 0;
+                let itemDisc = (item.priceJ||0) * posState.membership; let itemDeposit = posState.deposit * ratio; let itemNet = Math.max(0, ((item.priceJ||0) - itemDisc) - itemDeposit);
+                
+                // 1. Create Transaction Record
+                let txData = { ...item, payment: posState.payment, priceN: itemNet, discountType: posState.memName, discountVal: itemDisc, depositDeducted: itemDeposit, timestamp: new Date().toISOString() };
+                delete txData.id; delete txData.selected;
+                batchPromises.push(addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'transactions'), txData));
+                
+                // 2. Update Schedule Item to 'done' (Don't delete, just mark done)
+                if(item.id) {
+                    batchPromises.push(updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedule', item.id), { status: 'done' }));
+                }
+            });
+            try { await Promise.all(batchPromises); const popup = document.getElementById('success-popup'); popup.classList.add('show'); setTimeout(() => { popup.classList.remove('show'); window.checkoutCart = []; posState.membership = 0; posState.deposit = 0; window.updateDepositUI(); window.switchPage('home'); }, 2000); } catch(e) { console.error(e); alert("Error saving bill"); }
+        }
+
+        window.openScheduleModal = function() {
+            document.getElementById('modal-schedule').classList.add('show');
+            window.newScheduleState.type = 'สุนัข'; window.updateScheduleTypeUI();
+            window.editingScheduleId = null;
+            document.getElementById('modal-schedule-title').innerText = '📝 ลงคิวใหม่';
+            const timeSelect = document.getElementById('scd-time'); timeSelect.innerHTML = '';
+            for(let h=9; h<=20; h++) { let hh = String(h).padStart(2,'0'); timeSelect.innerHTML += `<option value="${hh}:00">${hh}:00</option>`; if(h!==20) timeSelect.innerHTML += `<option value="${hh}:30">${hh}:30</option>`; }
+            document.getElementById('scd-date').value = document.getElementById('scd-board-date').value || todayStr;
+            document.getElementById('scd-name').value = ''; document.getElementById('scd-breed').selectedIndex = 0; document.getElementById('scd-service').selectedIndex = 0; document.getElementById('scd-note').value = '';
+        }
+
+        window.editScheduleItem = function(id) {
+            const job = window.scheduleList.find(j => j.id === id); if (!job) return;
+            window.editingScheduleId = id;
+            document.getElementById('modal-schedule-title').innerText = '📝 แก้ไขคิว';
+            document.getElementById('modal-schedule').classList.add('show');
+            window.newScheduleState.type = job.type;
+            window.updateScheduleTypeUI();
+            const timeSelect = document.getElementById('scd-time'); timeSelect.innerHTML = '';
+            for(let h=9; h<=20; h++) { let hh = String(h).padStart(2,'0'); timeSelect.innerHTML += `<option value="${hh}:00">${hh}:00</option>`; if(h!==20) timeSelect.innerHTML += `<option value="${hh}:30">${hh}:30</option>`; }
+            document.getElementById('scd-date').value = job.date;
+            document.getElementById('scd-time').value = job.time;
+            document.getElementById('scd-name').value = job.name;
+            document.getElementById('scd-service').value = job.service;
+            document.getElementById('scd-note').value = job.note;
+            setTimeout(() => { document.getElementById('scd-breed').value = job.breed; }, 5);
+        }
+
+        window.closeScheduleModal = function() { document.getElementById('modal-schedule').classList.remove('show'); window.editingScheduleId = null; }
+        window.setScheduleType = function(type) { window.newScheduleState.type = type; window.updateScheduleTypeUI(); }
+        window.updateScheduleTypeUI = function() {
+            const isDog = window.newScheduleState.type === 'สุนัข';
+            document.getElementById('btn-type-dog').className = isDog ? 'btn-type-sel active' : 'btn-type-sel';
+            document.getElementById('btn-type-cat').className = isDog ? 'btn-type-sel' : 'btn-type-sel active';
+            const breedSelect = document.getElementById('scd-breed'); 
+            breedSelect.innerHTML = '<option value="" disabled selected>โปรดเลือกสายพันธุ์</option>'; 
+            breedList[window.newScheduleState.type].forEach(b => { breedSelect.innerHTML += `<option value="${b}">${b}</option>`; });
+        }
+        
+        window.saveNewSchedule = async function() {
+            const name = document.getElementById('scd-name').value;
+            const breed = document.getElementById('scd-breed').value; 
+            const dateVal = document.getElementById('scd-date').value;
+            if(!name) { alert('กรุณาระบุชื่อสัตว์เลี้ยง'); return; }
+            if(!breed) { alert('กรุณาเลือกสายพันธุ์'); return; }
+            
+            const dateObj = new Date(dateVal);
+            const dayIndex = dateObj.getDay();
+            if (window.appSettings.holidays && window.appSettings.holidays.includes(dayIndex.toString())) {
+                alert("ไม่สามารถลงคิวได้ เนื่องจากเป็นวันหยุดร้าน");
+                return;
+            }
+
+            const btn = document.querySelector('#modal-schedule .btn-checkin');
+            const originalText = btn.innerText;
+            btn.innerText = 'กำลังบันทึก...';
+            btn.disabled = true;
+
+            const jobData = { type: window.newScheduleState.type, date: dateVal, time: document.getElementById('scd-time').value, name: name, breed: breed, service: document.getElementById('scd-service').value || '-', note: document.getElementById('scd-note').value || '-' };
+            try {
+                if (window.editingScheduleId) { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedule', window.editingScheduleId), jobData); } 
+                else { 
+                    jobData.status = 'pending'; // Default for Schedule is Pending
+                    jobData.createdAt = new Date().toISOString(); 
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'schedule'), jobData); 
+                }
+                window.closeScheduleModal();
+            } catch (e) { console.error("Save error:", e); alert("เกิดข้อผิดพลาดในการบันทึก: " + e.message); } 
+            finally { btn.innerText = originalText; btn.disabled = false; }
+        }
+
+        window.deleteScheduleItem = async function(id) { if(confirm("ลบคิว?")) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedule', id)); }
+        
+        // General Status Update
+        window.updateScheduleStatus = async function(id, status) { 
+            await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'schedule', id), { status: status }); 
+        }
+        
+        window.shiftScheduleDate = function(offset) {
+            const dateInput = document.getElementById('scd-board-date');
+            const currentDate = new Date(dateInput.value);
+            currentDate.setDate(currentDate.getDate() + offset);
+            const y = currentDate.getFullYear(); const m = String(currentDate.getMonth() + 1).padStart(2, '0'); const d = String(currentDate.getDate()).padStart(2, '0');
+            dateInput.value = `${y}-${m}-${d}`;
+            window.renderSchedule();
+        }
+
+        window.toggleScheduleView = function(view) {
+            window.scheduleViewMode = view;
+            const btnDaily = document.getElementById('btn-view-daily');
+            const btnMonthly = document.getElementById('btn-view-monthly');
+            const dailyControls = document.getElementById('schedule-daily-controls');
+            const monthlyControls = document.getElementById('schedule-monthly-controls');
+            const dailyView = document.getElementById('schedule-daily-view');
+            const monthlyView = document.getElementById('schedule-monthly-view');
+
+            if(view === 'daily') {
+                btnDaily.classList.add('active'); btnMonthly.classList.remove('active');
+                dailyControls.style.display = 'flex'; monthlyControls.style.display = 'none';
+                dailyView.style.display = 'block'; monthlyView.style.display = 'none';
+                window.renderSchedule();
+            } else {
+                btnDaily.classList.remove('active'); btnMonthly.classList.add('active');
+                dailyControls.style.display = 'none'; monthlyControls.style.display = 'flex';
+                dailyView.style.display = 'none'; monthlyView.style.display = 'block';
+                window.renderMonthlySchedule();
+            }
+        }
+
+        window.shiftMonthDate = function(offset) { window.currentMonthViewDate.setMonth(window.currentMonthViewDate.getMonth() + offset); window.renderMonthlySchedule(); }
+        window.selectDateAndSwitchToDaily = function(dateStr) { document.getElementById('scd-board-date').value = dateStr; window.toggleScheduleView('daily'); }
+
+        window.renderMonthlySchedule = function() {
+            const container = document.getElementById('calendar-grid'); container.innerHTML = '';
+            const d = window.currentMonthViewDate; const year = d.getFullYear(); const month = d.getMonth();
+            const monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+            document.getElementById('monthly-view-label').innerText = `${monthNames[month]} ${year + 543}`; 
+
+            const firstDayOfMonth = new Date(year, month, 1);
+            const lastDayOfMonth = new Date(year, month + 1, 0);
+            const daysInMonth = lastDayOfMonth.getDate();
+            
+            const counts = {};
+            window.scheduleList.forEach(job => {
+                const jobDate = new Date(job.date);
+                if (jobDate.getMonth() === month && jobDate.getFullYear() === year) {
+                    const dayNum = jobDate.getDate();
+                    counts[dayNum] = (counts[dayNum] || 0) + 1;
+                }
+            });
+
+            const daysOfWeek = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัส", "ศุกร์", "เสาร์"];
+            const todayObj = new Date(); todayObj.setHours(0,0,0,0);
+
+            for (let i = 1; i <= daysInMonth; i++) {
+                const dateObj = new Date(year, month, i);
+                const dayOfWeekIndex = dateObj.getDay();
+                const dayOfWeek = daysOfWeek[dayOfWeekIndex];
+                const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
+                const count = counts[i] || 0;
+                
+                const isToday = (i === todayObj.getDate() && month === todayObj.getMonth() && year === todayObj.getFullYear());
+                const isPast = dateObj < todayObj;
+                const isHoliday = window.appSettings.holidays && window.appSettings.holidays.includes(dayOfWeekIndex.toString());
+
+                let cardClass = 'calendar-card';
+                if (isToday) cardClass += ' today';
+                if (isPast) cardClass += ' past';
+                if (isHoliday) cardClass += ' holiday';
+
+                const card = document.createElement('div');
+                card.className = cardClass;
+                card.onclick = () => window.selectDateAndSwitchToDaily(dateStr);
+                
+                let badgeClass = count > 0 ? 'cc-badge' : 'cc-badge zero';
+                
+                card.innerHTML = `<div class="cc-date-group"><div class="cc-date">${i}</div><div style="text-align:left;"><div class="cc-day">${dayOfWeek}</div><div class="cc-full-date">${monthNames[month]} ${year + 543}</div></div></div><div class="cc-info-group"><div class="${badgeClass}">${count} คิว</div></div>`;
+                container.appendChild(card);
+            }
+        }
+
+        window.getServiceColorClass = function(service) {
+            if(service.includes("อาบน้ำ")) return "service-blue";
+            if(service.includes("สปา")) return "service-pink";
+            if(service.includes("ตัดขน")) return "service-purple";
+            return "service-gray";
+        }
+
+        window.renderSchedule = function() {
+            const container = document.getElementById('schedule-container'); container.innerHTML = '';
+            const selectedDate = document.getElementById('scd-board-date').value;
+            const filteredList = window.scheduleList.filter(j => j.date === selectedDate);
+            document.getElementById('scd-total').innerText = filteredList.length; document.getElementById('scd-doing').innerText = filteredList.filter(j => j.status === 'doing').length; document.getElementById('scd-done').innerText = filteredList.filter(j => j.status === 'done').length;
+            if(filteredList.length === 0) { container.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:40px;color:#999;">-- ว่าง --</div>`; return; }
+            
+            const sorted = [...filteredList].sort((a,b) => (a.status==='done' && b.status!=='done') ? 1 : (a.status!=='done' && b.status==='done') ? -1 : a.time.localeCompare(b.time));
+            
+            sorted.forEach(job => {
+                let statusClass = job.status==='doing'?'status-doing':(job.status==='done'?'status-done':'');
+                
+                let btnHtml = '';
+                if (job.status === 'pending') {
+                    btnHtml = `<button class="btn-job-action start" onclick="updateScheduleStatus('${job.id}','doing')"><i class="fas fa-play"></i> เริ่ม</button>`;
+                } else if (job.status === 'doing') {
+                    btnHtml = `<button class="btn-job-action finish" onclick="updateScheduleStatus('${job.id}','done')"><i class="fas fa-check"></i> เสร็จ</button><button class="btn-action-sec" onclick="updateScheduleStatus('${job.id}','pending')"><i class="fas fa-undo"></i> ยกเลิกการเริ่ม</button>`;
+                } else if (job.status === 'done') {
+                    btnHtml = `<button class="btn-job-action done" disabled>เรียบร้อย</button><button class="btn-action-sec" onclick="updateScheduleStatus('${job.id}','doing')"><i class="fas fa-undo"></i> ย้อนสถานะ</button>`;
+                }
+
+                let icon = job.type === 'สุนัข' ? '<i class="fas fa-dog"></i>' : '<i class="fas fa-cat"></i>';
+                let serviceClass = window.getServiceColorClass(job.service);
+                
+                if (job.service === 'อาบน้ำ') serviceClass = 'service-blue';
+                else if (job.service === 'อาบน้ำตัดขน') serviceClass = 'service-orange';
+                else if (job.service === 'สปา') serviceClass = 'service-pink';
+                else if (job.service === 'สปาตัดขน') serviceClass = 'service-purple';
+
+                container.innerHTML += `<div class="schedule-card ${statusClass}"><button class="btn-delete-schedule" onclick="deleteScheduleItem('${job.id}')"><i class="fas fa-trash-alt"></i></button><button class="btn-edit-schedule" onclick="editScheduleItem('${job.id}')"><i class="fas fa-pen"></i></button><div class="scd-header"><span class="scd-time">${job.time}</span><span class="scd-date">${job.date}</span></div><div class="scd-pet" style="color:${job.type==='สุนัข'?'var(--theme-indigo)':'var(--theme-red)'}">${icon} ${job.name}</div><div class="scd-breed">พันธุ์: ${job.breed}</div><div class="scd-service ${serviceClass}">${job.service}</div><div class="scd-note">"${job.note}"</div>${btnHtml}</div>`;
+            });
+        }
+
+        window.switchPage = function(p) {
+            document.querySelectorAll('.main > div').forEach(d=>d.style.display='none');
+            if(p==='home') { document.getElementById('page-home').style.display = (window.innerWidth <= 768) ? 'flex' : 'grid'; window.renderQueue(); }
+            else if(p==='checkout') { document.getElementById('page-checkout').style.display = (window.innerWidth <= 768) ? 'flex' : 'grid'; window.renderCheckoutList(); }
+            else if(p==='schedule') { document.getElementById('page-schedule').style.display='block'; window.renderSchedule(); }
+            else document.getElementById('page-'+p).style.display='block';
+            document.querySelectorAll('.sidebar .nav-item, .bottom-nav-item').forEach(n => { n.classList.remove('active'); if(n.getAttribute('onclick').includes(`'${p}'`)) n.classList.add('active'); });
+            if(p==='dashboard') window.renderDashboard(); if(p==='report') window.renderReport(); if(p==='settings') window.renderSettingsList();
+        }
+
+        let chartInstances={};
+        window.renderDashboard = function() {
+            let s=document.getElementById('filterStart').value, e=document.getElementById('filterEnd').value, p=document.getElementById('filterPet').value;
+            let d=window.transactions.filter(t=> { let price=t.priceN!==undefined?t.priceN:(t.priceJ||0); return t.date>=s && t.date<=e && (p==='all'||t.type===p) });
+            document.getElementById('sc-revenue').innerText=d.reduce((a,b)=>a+(b.priceN||0),0).toLocaleString()+' ฿';
+            document.getElementById('sc-dog').innerText=d.filter(t=>t.type==='สุนัข').length+' ตัว'; document.getElementById('sc-cat').innerText=d.filter(t=>t.type==='แมว').length+' ตัว'; document.getElementById('sc-total').innerText=d.filter(t=>t.type!=='มัดจำ').length+' งาน';
+            window.updateCharts(d);
+            let tb=document.getElementById('dashboard-history-body'); tb.innerHTML='';
+            if(d.length===0){tb.innerHTML='<tr><td colspan="7" style="text-align:center;">ไม่มีข้อมูล</td></tr>';} else { [...d].sort((a,b)=>new Date(b.date)-new Date(a.date)).forEach(t=>{ tb.innerHTML+=`<tr><td>${t.date}</td><td>${t.petName}</td><td>${t.type}</td><td>${t.service}</td><td style="font-weight:600">${Math.round(t.priceN||0).toLocaleString()}</td><td><span class="badge ${t.payment==='โอนเงิน'?'badge-transfer':'badge-cash'}">${t.payment||'เงินสด'}</span></td><td><button class="btn-del" onclick="deleteTx('${t.id}')"><i class="fas fa-trash"></i></button></td></tr>`; }); }
+        }
+        window.updateCharts = function(data) {
+            const countFreq=(k)=>{let c={};data.forEach(t=>{if(t[k]&&t[k]!=='-')c[t[k]]=(c[t[k]]||0)+1;});return c;};
+            const mkBar=(id,k,col,n)=>{ let d=countFreq(k); let ctx=document.getElementById(id).getContext('2d'); if(chartInstances[n])chartInstances[n].destroy(); chartInstances[n]=new Chart(ctx,{type:'bar',data:{labels:Object.keys(d),datasets:[{data:Object.values(d),backgroundColor:col,borderRadius:4}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},indexAxis: id==='serviceBarChart'?'y':'x'}}); };
+            const ctx1=document.getElementById('petPieChart').getContext('2d'); if(chartInstances.c1)chartInstances.c1.destroy();
+            chartInstances.c1=new Chart(ctx1,{type:'doughnut',data:{labels:['สุนัข','แมว'],datasets:[{data:[data.filter(t=>t.type==='สุนัข').length,data.filter(t=>t.type==='แมว').length],backgroundColor:['#6366f1','#ef4444']}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+            mkBar('serviceBarChart','service','#10b981','c2'); mkBar('shampooBarChart','shampoo','#f59e0b','c3'); mkBar('spaBarChart','spa','#8b5cf6','c4');
+        }
+        window.deleteTx = async function(id) { if(confirm("ลบประวัติ?")) await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'transactions', id)); }
+
+        window.toggleReportInputs = function() {
+            let type = document.getElementById('reportType').value;
+            document.getElementById('input-daily').style.display = (type === 'daily') ? 'block' : 'none';
+            document.getElementById('input-monthly').style.display = (type === 'monthly') ? 'block' : 'none';
+            document.getElementById('input-yearly').style.display = (type === 'yearly') ? 'block' : 'none';
+            window.renderReport();
+        }
+        window.renderReport = function() {
+            let type=document.getElementById('reportType').value, filtered=[];
+            if(type==='daily') filtered=window.transactions.filter(t=>t.date===document.getElementById('reportDate').value);
+            else if(type==='monthly') filtered=window.transactions.filter(t=>t.date.startsWith(document.getElementById('reportMonth').value));
+            else if(type==='yearly') filtered=window.transactions.filter(t=>t.date.startsWith(document.getElementById('reportYear').value));
+            filtered.sort((a,b)=>new Date(a.date)-new Date(b.date));
+            let totNet=0, totDisc=0, cash=0, trans=0;
+            filtered.forEach(t=>{ let pNet=Math.round(t.priceN!==undefined?t.priceN:(t.priceJ||0)); let pFull=Math.round(t.priceJ!==undefined?t.priceJ:pNet); let dAmt=t.discountVal!==undefined?t.discountVal:(pFull-pNet-(t.depositDeducted||0)); totNet+=pNet; totDisc+=dAmt; if(t.payment==='โอนเงิน') trans+=pNet; else cash+=pNet; });
+            document.getElementById('rpt-total').innerText=totNet.toLocaleString()+' ฿'; document.getElementById('rpt-discount').innerText=Math.round(totDisc).toLocaleString()+' ฿'; document.getElementById('rpt-cash').innerText=cash.toLocaleString()+' ฿'; document.getElementById('rpt-transfer').innerText=trans.toLocaleString()+' ฿'; document.getElementById('rpt-jobs').innerText=filtered.filter(t=>t.type!=='มัดจำ').length+' งาน';
+            let tb=document.getElementById('report-table-body'); tb.innerHTML=''; if(filtered.length===0){tb.innerHTML='<tr><td colspan="10" style="text-align:center;">-- ไม่มีข้อมูล --</td></tr>';return;}
+            filtered.forEach(t=>{ let pNet=Math.round(t.priceN!==undefined?t.priceN:(t.priceJ||0)); let pFull=Math.round(t.priceJ!==undefined?t.priceJ:pNet); let dAmt=t.discountVal!==undefined?t.discountVal:(pFull-pNet-(t.depositDeducted||0)); tb.innerHTML+=`<tr><td>${t.date}</td><td>${t.petName}</td><td>${t.type}</td><td>${t.service}</td><td style="text-align:right;">${pFull.toLocaleString()}</td><td style="text-align:right;color:var(--danger)">${Math.round(dAmt)>0?'-'+Math.round(dAmt).toLocaleString():'-'}</td><td style="text-align:right;color:var(--warning)">${(t.depositDeducted||0)>0?'-'+Math.round(t.depositDeducted).toLocaleString():'-'}</td><td style="text-align:right;font-weight:600">${pNet.toLocaleString()}</td><td>${t.discountType||'-'}</td><td><span class="badge ${t.payment==='โอนเงิน'?'badge-transfer':'badge-cash'}">${t.payment||'เงินสด'}</span></td></tr>`; });
+        }
+        window.printFullReport = function() { window.print(); }
+        window.printReceipt = function() {
+            let b = window.calculateBill(); document.body.className = 'printing-receipt'; document.getElementById('p-date').innerText = new Date().toLocaleDateString('th-TH');
+            document.getElementById('p-shopName').innerText = window.appSettings.shopName || "Pet Salon";
+            document.getElementById('p-shopAddr').innerText = window.appSettings.shopAddress || "";
+            document.getElementById('p-shopPhone').innerText = window.appSettings.shopPhone || "";
+            document.getElementById('p-footer').innerText = window.appSettings.receiptFooter || "ขอบคุณที่ใช้บริการ";
+            
+            if(posState.payment === 'โอนเงิน' && window.appSettings.bankInfo) {
+                document.getElementById('p-bank-section').style.display = 'block';
+                document.getElementById('p-bankInfo').innerText = window.appSettings.bankInfo;
+            } else {
+                document.getElementById('p-bank-section').style.display = 'none';
+            }
+
+            let html = '<table style="width:100%; font-size:0.8rem; border-collapse:collapse;">'; window.checkoutCart.forEach(item => { html += `<tr><td style="padding:4px 0;">${item.petName}<br><small style="color:#666">${item.service}</small></td><td style="text-align:right; vertical-align:top;">${item.priceJ.toLocaleString()}</td></tr>`; }); html += '</table>';
+            document.getElementById('p-items-list').innerHTML = html; document.getElementById('p-subtotal').innerText = b.subtotal.toLocaleString(); document.getElementById('p-disc').innerText = "-" + b.discount.toLocaleString(); document.getElementById('p-deposit').innerText = "-" + posState.deposit.toLocaleString(); document.getElementById('p-total').innerText = b.net.toLocaleString() + " ฿"; document.getElementById('p-method').innerText = posState.payment;
+            const aiText = document.getElementById('ai-receipt-result').innerText; document.getElementById('p-ai-note').innerText = aiText || ''; document.getElementById('p-ai-note').style.display = aiText ? 'block' : 'none';
+            window.print(); document.body.className = '';
+        }
+
+        // Settings Logic
+        window.renderSettingsList = function() { 
+            const mkList=(id,k,arr)=>{ 
+                if(!arr) arr = [];
+                document.getElementById(id).innerHTML=arr.map((i,x)=>`<li class="item-row"><span>${i}</span><button class="btn-del" onclick="rmSet('${k}',${x})">×</button></li>`).join(''); 
+            }; 
+            mkList('list-shampoo','shampoos',window.appSettings.shampoos); 
+            mkList('list-spa','spas',window.appSettings.spas); 
+        }
+        
+        window.populateSettingsInputs = function() {
+            document.getElementById('set-shopName').value = window.appSettings.shopName || '';
+            document.getElementById('set-shopAddress').value = window.appSettings.shopAddress || '';
+            document.getElementById('set-shopPhone').value = window.appSettings.shopPhone || '';
+            document.getElementById('set-shopTaxId').value = window.appSettings.shopTaxId || '';
+            document.getElementById('set-receiptFooter').value = window.appSettings.receiptFooter || '';
+            document.getElementById('set-bankInfo').value = window.appSettings.bankInfo || '';
+            
+            // Checkboxes
+            const holidays = window.appSettings.holidays || [];
+            document.querySelectorAll('.day-checkbox input').forEach(cb => {
+                cb.checked = holidays.includes(cb.value);
+            });
+        }
+
+        window.saveShopInfo = async function() {
+            const holidays = [];
+            document.querySelectorAll('.day-checkbox input:checked').forEach(cb => holidays.push(cb.value));
+            
+            const newSettings = {
+                ...window.appSettings,
+                shopName: document.getElementById('set-shopName').value,
+                shopAddress: document.getElementById('set-shopAddress').value,
+                shopPhone: document.getElementById('set-shopPhone').value,
+                shopTaxId: document.getElementById('set-shopTaxId').value,
+                receiptFooter: document.getElementById('set-receiptFooter').value,
+                bankInfo: document.getElementById('set-bankInfo').value,
+                holidays: holidays
+            };
+            
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general'), newSettings);
+            alert("บันทึกเรียบร้อย");
+        }
+
+        window.addSetting = async function(k) { 
+            let el = document.getElementById(k === 'shampoo' ? 'newShampoo' : 'newSpa'); 
+            if (el.value) { 
+                let currentArr = k === 'shampoo' ? (window.appSettings.shampoos || []) : (window.appSettings.spas || []);
+                let newArr = [...currentArr, el.value]; 
+                let updateObj = k === 'shampoo' ? { shampoos: newArr } : { spas: newArr }; 
+                
+                // Merge with existing
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general'), { ...window.appSettings, ...updateObj });
+                el.value = ''; 
+            } 
+        }
+        window.rmSet = async function(k, i) { 
+            let arr = k === 'shampoos' ? [...(window.appSettings.shampoos || [])] : [...(window.appSettings.spas || [])]; 
+            arr.splice(i, 1); 
+            let updateObj = k === 'shampoos' ? { shampoos: arr } : { spas: arr }; 
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'general'), { ...window.appSettings, ...updateObj }); 
+        }
+
+        // AI
+        const geminiKey=""; 
+        async function callGemini(p){
+            let retry = 0;
+            const delay = (ms) => new Promise(res => setTimeout(res, ms));
+            while (retry < 5) {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${geminiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ contents: [{ parts: [{ text: p }] }] })
+                    });
+                    const d = await response.json();
+                    return d.candidates[0].content.parts[0].text;
+                } catch(e) {
+                    retry++;
+                    await delay(1000 * Math.pow(2, retry));
+                }
+            }
+            return null;
+        }
+        window.generateReceiptNote = async function(){ 
+            if(window.checkoutCart.length===0)return; 
+            document.getElementById('ai-receipt-loading').style.display='block'; 
+            let names=window.checkoutCart.map(i=>i.petName).join(', '); 
+            let txt=await callGemini(`Write a short, cute Thai thank you note for pet salon receipt. Pets: ${names}. Tone: Cheerful.`); 
+            document.getElementById('ai-receipt-loading').style.display='none'; 
+            if(txt){document.getElementById('ai-receipt-result').innerText=txt;document.getElementById('ai-receipt-result').style.display='block';} 
+        }
+        window.analyzeSalesWithAI = async function(){
+            let s=document.getElementById('filterStart').value, e=document.getElementById('filterEnd').value;
+            let d=window.transactions.filter(t=> t.date>=s && t.date<=e);
+            if(d.length === 0) return;
+            
+            document.getElementById('ai-insight-loading').style.display='block';
+            let summary = `Total Sales: ${d.reduce((a,b)=>a+(b.priceN||0),0)}, Jobs: ${d.length}, Dogs: ${d.filter(t=>t.type==='สุนัข').length}, Cats: ${d.filter(t=>t.type==='แมว').length}`;
+            let txt = await callGemini(`Analyze this pet salon sales data in Thai. Be encouraging and brief. Data: ${summary}`);
+            document.getElementById('ai-insight-loading').style.display='none';
+            if(txt){document.getElementById('ai-insight-result').innerText=txt;document.getElementById('ai-insight-result').style.display='block';}
+        }
+
+        initApp();
+        
+        let yearSel = document.getElementById('reportYear'); yearSel.innerHTML = ''; let currentY = new Date().getFullYear(); for(let i=currentY; i>=currentY-5; i--) { let opt=document.createElement('option'); opt.value=i; opt.innerText=i; yearSel.appendChild(opt); }
+        document.getElementById('dateInput').value=todayStr; document.getElementById('reportDate').value=todayStr; document.getElementById('currentDate').innerText=today.toLocaleDateString('th-TH',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+        document.getElementById('filterStart').value=`${yyyy}-${mm}-01`; document.getElementById('filterEnd').value=todayStr; document.getElementById('reportMonth').value=`${yyyy}-${mm}`;
+        document.getElementById('scd-board-date').value = todayStr;
+        window.updateVisibility(); window.calculatePreview(); window.renderDynamicButtons();
+        window.resetForm();
+    </script>
+</body>
+</html>
